@@ -1,4 +1,5 @@
 """Motor de reconocimiento facial: YuNet (detección) + SFace (embeddings), ambos ONNX."""
+import os
 import threading
 import time
 import urllib.request
@@ -7,18 +8,31 @@ import uuid
 import cv2
 import numpy as np
 
-from .config import MODEL_URLS, MODELS_DIR, SETTINGS
+from .config import MODEL_URLS, MODELS_DIR, SETTINGS, get_settings_snapshot
 
 DET_MODEL = "face_detection_yunet_2023mar.onnx"
 REC_MODEL = "face_recognition_sface_2021dec.onnx"
 
 
-def ensure_models():
+def ensure_models(timeout: int = 60):
     for name, url in MODEL_URLS.items():
         path = MODELS_DIR / name
         if not path.exists() or path.stat().st_size < 10_000:
             print(f"[modelos] Descargando {name} ...")
-            urllib.request.urlretrieve(url, path)
+            tmp_path = path.with_suffix(".onnx.tmp")
+            try:
+                with urllib.request.urlopen(url, timeout=timeout) as resp, open(tmp_path, "wb") as out:
+                    while True:
+                        chunk = resp.read(65536)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                if tmp_path.stat().st_size < 10_000:
+                    raise RuntimeError(f"Descarga incompleta para {name}")
+                os.replace(tmp_path, path)
+            except Exception:
+                tmp_path.unlink(missing_ok=True)
+                raise
 
 
 class FaceEngine:
@@ -31,34 +45,40 @@ class FaceEngine:
         self._local = threading.local()
 
     def _nets(self, w, h):
+        cfg = get_settings_snapshot()
         loc = self._local
         if not hasattr(loc, "det"):
             loc.det = cv2.FaceDetectorYN.create(self.det_path, "", (w, h),
-                                                SETTINGS["det_threshold"], 0.3, 5000)
+                                                cfg["det_threshold"], 0.3, 5000)
             loc.rec = cv2.FaceRecognizerSF.create(self.rec_path, "")
         loc.det.setInputSize((w, h))
-        loc.det.setScoreThreshold(SETTINGS["det_threshold"])
+        loc.det.setScoreThreshold(cfg["det_threshold"])
         return loc.det, loc.rec
 
     def analyze_photo(self, img):
-        """Para fotos subidas (carnet, celulares, etc.): prueba varias orientaciones, escalas y umbrales.
-        Devuelve (imagen_usada, face_row, embedding) del rostro más grande, o None."""
-        rotations = [None, cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_180]
-        for rot in rotations:
-            cur = img if rot is None else cv2.rotate(img, rot)
-            h, w = cur.shape[:2]
-            for threshold in (0.6, 0.4, 0.3):
-                for target in (640, 480, 800, 320, 1080):
-                    scale = target / max(h, w)
-                    base = cv2.resize(cur, None, fx=scale, fy=scale,
-                                      interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
-                    for pad_ratio in (0.0, 0.3, 0.6):
-                        p = int(pad_ratio * max(base.shape[:2]))
-                        test = cv2.copyMakeBorder(base, p, p, p, p, cv2.BORDER_CONSTANT, value=(127, 127, 127)) if p else base
-                        res = self.analyze(test, threshold=threshold)
-                        if res:
-                            f, emb = max(res, key=lambda r: r[0][2] * r[0][3])
-                            return test, f, emb
+        """Para fotos subidas (carnet, celulares, etc.): busca primero en orientación normal
+        y solo cae en rotaciones/umbrales bajos si no detecta rostro (evita 180 pasadas innecesarias)."""
+        passes = [
+            ([None], (0.6, 0.4), (640, 480, 800), (0.0, 0.3)),
+            ([cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_180], (0.5, 0.35), (640, 480), (0.0, 0.3)),
+            ([None], (0.3,), (320, 1080), (0.0, 0.6)),
+        ]
+        for rotations, thresholds, targets, pad_ratios in passes:
+            for rot in rotations:
+                cur = img if rot is None else cv2.rotate(img, rot)
+                h, w = cur.shape[:2]
+                for threshold in thresholds:
+                    for target in targets:
+                        scale = target / max(h, w)
+                        base = cv2.resize(cur, None, fx=scale, fy=scale,
+                                          interpolation=cv2.INTER_AREA if scale < 1 else cv2.INTER_CUBIC)
+                        for pad_ratio in pad_ratios:
+                            p = int(pad_ratio * max(base.shape[:2]))
+                            test = cv2.copyMakeBorder(base, p, p, p, p, cv2.BORDER_CONSTANT, value=(127, 127, 127)) if p else base
+                            res = self.analyze(test, threshold=threshold)
+                            if res:
+                                f, emb = max(res, key=lambda r: r[0][2] * r[0][3])
+                                return test, f, emb
         return None
 
     def analyze(self, frame, threshold=None):
@@ -101,13 +121,14 @@ class Gallery:
 
     def match(self, emb):
         """Devuelve (person_id, nombre, score) o (None, None, score_max)."""
+        rec_threshold = float(get_settings_snapshot().get("rec_threshold", 0.40))
         with self.lock:
             if not self.labels:
                 return None, None, 0.0
             sims = self.matrix @ emb
             i = int(np.argmax(sims))
             score = float(sims[i])
-            if score >= SETTINGS["rec_threshold"]:
+            if score >= rec_threshold:
                 pid, name = self.labels[i]
                 return pid, name, score
             return None, None, score
@@ -126,9 +147,10 @@ class UnknownTracker:
         Devuelve (is_reincident: bool, info: dict, should_log: bool)
         """
         now = time.time()
-        cooldown_sec = max(1.0, float(SETTINGS.get("unknown_cooldown_min", 15)) * 60.0)
+        cfg = get_settings_snapshot()
+        cooldown_sec = max(1.0, float(cfg.get("unknown_cooldown_min", 15)) * 60.0)
 
-        threshold = float(SETTINGS.get("rec_threshold", 0.40))
+        threshold = float(cfg.get("rec_threshold", 0.40))
 
         with self.lock:
             # Poda de entradas que superen el tiempo de retención

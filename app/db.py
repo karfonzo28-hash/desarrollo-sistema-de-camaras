@@ -1,6 +1,8 @@
 """Persistencia en SQLite: personas, embeddings, cámaras y eventos."""
+import datetime
 import hashlib
 import hmac
+import os
 import secrets
 import sqlite3
 import threading
@@ -95,6 +97,8 @@ class Database:
     def __init__(self, path):
         self.conn = sqlite3.connect(str(path), check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA journal_mode = WAL")
+        self.conn.execute("PRAGMA busy_timeout = 5000")
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.lock = threading.RLock()
         with self.lock:
@@ -217,7 +221,6 @@ class Database:
             if rows:
                 label = "La ficha" if field == "ficha" else "La cédula"
                 return f"{label} {value} ya está registrada a nombre de {rows[0]['name']}"
-            return None
         return None
 
     def set_worker(self, pid, data):
@@ -305,21 +308,49 @@ class Database:
         params.append(limit)
         return self._all(sql, params)
 
+    def get_event(self, event_id: int):
+        rows = self._all("SELECT * FROM events WHERE id = ?", (event_id,))
+        return rows[0] if rows else None
+
+    def link_events_to_person(self, pid: int, name: str, event_id: int | None = None, snapshot: str = ""):
+        """Asocia eventos previos de un desconocido recién enrolado y devuelve el evento principal."""
+        if event_id:
+            self._exec(
+                "UPDATE events SET person_id = ?, name = ?, is_unknown = 0 WHERE id = ? OR (snapshot = ? AND snapshot != '')",
+                (pid, name, event_id, snapshot or ""),
+            )
+            return self.get_event(event_id)
+        if snapshot:
+            self._exec(
+                "UPDATE events SET person_id = ?, name = ?, is_unknown = 0 WHERE snapshot = ?",
+                (pid, name, snapshot),
+            )
+        return None
+
     # ---------- Control de Asistencia y Turnos Dinámicos ----------
+    @staticmethod
+    def _is_exit_window(first_shift: str, mins: int, crossed_midnight: bool) -> bool:
+        """Determina si el minuto del día corresponde a ventana de salida del turno inicial."""
+        if first_shift == "Turno A":
+            # Turno A: 07:00-15:00 -> salida a partir de 14:40 (o madrugada siguiente si extendió)
+            return mins >= 880 or crossed_midnight
+        if first_shift == "Turno B":
+            # Turno B: 15:05-23:00 -> salida a partir de 22:40 (o tras medianoche)
+            return mins >= 1360 or crossed_midnight
+        if first_shift == "Turno C":
+            # Turno C: 23:05-07:00 -> salida a partir de 06:40 del día siguiente (400..600)
+            return crossed_midnight and 400 <= mins <= 600
+        return False
+
     def record_attendance(self, person_id, person_name, camera_name, ts=None, camera_priority="media"):
         """
         Registra o actualiza la asistencia dinámica y turnos según las reglas de CVG ALCASA:
-        - Si la cámara es de prioridad 'recepcion' (Central de Entrada / Salida):
-            - Si es la primera detección del día: Entrada formal del trabajador.
-            - Si es en su hora de salida o posterior: se registra formalmente la Salida del área de trabajo:
-              status = 'Ha salido del área de trabajo' y NO pasa al siguiente turno laboral.
-        - Si NO es escaneado por la cámara de recepción a su hora de salida:
-            - Se considera que sigue dentro del área de trabajo y pasa dinámicamente al siguiente turno laboral:
-              status = 'En planta (Turno extendido)' y shifts_summary = 'Turno A ➔ Turno B (Extensión)'.
+        - Soporta cruce de medianoche para Turno C (23:05 -> 07:00) actualizando la jornada abierta del día anterior.
+        - Si la cámara es de prioridad 'recepcion': primera detección = Entrada; en ventana de salida o >= 20 min = Salida formal.
+        - Si ya marcó salida formal por recepción (`exit_reception = 1`), no se borra por una detección interna residual.
         """
         if not ts:
             ts = time.time()
-        import datetime
         dt = datetime.datetime.fromtimestamp(ts)
         date_str = dt.strftime("%Y-%m-%d")
         time_str = dt.strftime("%H:%M:%S")
@@ -330,8 +361,19 @@ class Database:
         is_reception = (camera_priority or "").lower() == "recepcion"
 
         rows = self._all("SELECT * FROM asistencias WHERE date=? AND person_id=?", (date_str, person_id))
+
+        # Si es madrugada (00:00-07:30) y no hay registro hoy, buscar turno abierto de ayer (Turno C / extensión nocturna)
+        if not rows and mins < 450:
+            yesterday_str = (dt.date() - datetime.timedelta(days=1)).isoformat()
+            prev_rows = self._all(
+                "SELECT * FROM asistencias WHERE date=? AND person_id=? AND exit_reception=0",
+                (yesterday_str, person_id),
+            )
+            if prev_rows and prev_rows[0]["first_shift"] in ("Turno C", "Turno B"):
+                rows = prev_rows
+
         if not rows:
-            # Primera detección del día (Entrada a planta)
+            # Primera detección de la jornada (Entrada a planta)
             self._exec("""
                 INSERT INTO asistencias(date, person_id, person_name, first_ts, first_time, first_camera,
                                         first_shift, last_ts, last_time, last_camera, last_shift,
@@ -341,58 +383,49 @@ class Database:
                 (date_str, person_id, person_name, ts, time_str, camera_name, current_shift_name,
                  ts, time_str, camera_name, current_shift_name, 0.0, current_shift_name, "En planta",
                  camera_priority, 0))
-        else:
-            att = rows[0]
-            first_ts = att["first_ts"]
-            first_shift = att["first_shift"]
-            dur_mins = max(0.0, round((ts - first_ts) / 60.0, 1))
+            return
 
-            # Ventana de hora de salida según turno inicial
-            # Turno A (07:00 a 15:00): salida a partir de 14:40
-            # Turno B (15:05 a 23:00): salida a partir de 22:40
-            # Turno C (23:05 a 07:00): salida a partir de 06:40
-            is_exit_time = False
-            if first_shift == "Turno A":
-                is_exit_time = (mins >= 880 or mins < 420)
-            elif first_shift == "Turno B":
-                is_exit_time = (mins >= 1360 or mins < 420 or mins < 900)
-            elif first_shift == "Turno C":
-                is_exit_time = (400 <= mins <= 480 or mins >= 480)
+        att = rows[0]
+        first_ts = att["first_ts"]
+        first_shift = att["first_shift"]
+        dur_mins = max(0.0, round((ts - first_ts) / 60.0, 1))
+        crossed_midnight = att["date"] != date_str
+        is_exit_time = self._is_exit_window(first_shift, mins, crossed_midnight)
 
-            if is_reception and (dur_mins >= 20.0 or is_exit_time):
-                # Salida registrada formalmente por la central de entrada/recepción
-                status = "Ha salido del área de trabajo"
-                exit_reception = 1
-                if current_shift_name == first_shift:
-                    summary = first_shift
-                else:
-                    summary = f"{first_shift} ➔ {current_shift_name} (Extensión)"
+        already_exited = bool(att.get("exit_reception"))
+        if already_exited and not is_reception:
+            # No borrar una salida formal confirmada por una cámara interna residual
+            return
+
+        if is_reception and (dur_mins >= 20.0 or is_exit_time):
+            status = "Ha salido del área de trabajo"
+            exit_reception = 1
+            if current_shift_name == first_shift:
+                summary = first_shift
             else:
-                # Cámara interna o no está saliendo por recepción
-                exit_reception = 0
-                if current_shift_name != first_shift:
-                    # Pasó al siguiente turno laboral por no marcar salida en recepción
-                    summary = f"{first_shift} ➔ {current_shift_name} (Extensión)"
-                    status = "En planta (Turno extendido)"
-                else:
-                    summary = first_shift
-                    status = "En planta"
+                summary = f"{first_shift} ➔ {current_shift_name} (Extensión)"
+        else:
+            exit_reception = 0
+            if current_shift_name != first_shift:
+                summary = f"{first_shift} ➔ {current_shift_name} (Extensión)"
+                status = "En planta (Turno extendido)"
+            else:
+                summary = first_shift
+                status = "En planta"
 
-            self._exec("""
-                UPDATE asistencias
-                SET last_ts=?, last_time=?, last_camera=?, last_shift=?,
-                    duration_minutes=?, shifts_summary=?, status=?,
-                    last_camera_priority=?, exit_reception=?
-                WHERE id=?""",
-                (ts, time_str, camera_name, current_shift_name, dur_mins, summary, status,
-                 camera_priority, exit_reception, att["id"]))
+        self._exec("""
+            UPDATE asistencias
+            SET last_ts=?, last_time=?, last_camera=?, last_shift=?,
+                duration_minutes=?, shifts_summary=?, status=?,
+                last_camera_priority=?, exit_reception=?
+            WHERE id=?""",
+            (ts, time_str, camera_name, current_shift_name, dur_mins, summary, status,
+             camera_priority, exit_reception, att["id"]))
 
     def list_attendances(self, date_str=None):
-        if not date_str:
-            import datetime
-            date_str = datetime.date.today().isoformat()
-        import datetime
         today_str = datetime.date.today().isoformat()
+        if not date_str:
+            date_str = today_str
         now_ts = time.time()
         now_shift = get_shift_for_timestamp(now_ts)["name"]
 
@@ -407,14 +440,12 @@ class Database:
 
         if date_str == today_str:
             for r in rows:
-                if not r.get("exit_reception"):
+                if not r.get("exit_reception") and now_ts > r["first_ts"]:
                     first_shift = r.get("first_shift", "Turno A")
-                    # Si ya estamos en otro turno posterior y no ha marcado salida por recepción:
                     if now_shift != first_shift:
                         r["shifts_summary"] = f"{first_shift} ➔ {now_shift} (Extensión)"
                         r["status"] = "En planta (Turno extendido)"
-                        dur_mins = max(0.0, round((now_ts - r["first_ts"]) / 60.0, 1))
-                        r["duration_minutes"] = dur_mins
+                        r["duration_minutes"] = max(0.0, round((now_ts - r["first_ts"]) / 60.0, 1))
 
         return rows
 
@@ -472,7 +503,6 @@ class Database:
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_auditoria_rol ON auditoria(rol)")
 
     def add_auditoria(self, rol: str, usuario: str, accion: str, detalles: str = ""):
-        import datetime
         now = time.time()
         date_str = datetime.datetime.fromtimestamp(now).strftime("%Y-%m-%d")
         cur = self._exec("""
@@ -529,11 +559,16 @@ class Database:
         self.conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_usuarios_username ON usuarios(LOWER(username))")
         count = self.conn.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
         if count == 0:
-            pw_hash, salt = self._hash_password("admin")
+            default_pw = os.environ.get("SENTINEL_DEFAULT_ADMIN_PASS", "admin")
+            pw_hash, salt = self._hash_password(default_pw)
             self.conn.execute("""
                 INSERT INTO usuarios (nombre, apellido, username, rol, telefono, correo, password_hash, password_salt, password_level, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, ("CarlosAdmin", "", "admin1", "admin", "04249613789", "", pw_hash, salt, "baja", time.time()))
+            """, ("Administrador", "Principal", "admin1", "admin", "", "", pw_hash, salt, "baja", time.time()))
+
+    def count_admins(self) -> int:
+        with self.lock:
+            return int(self.conn.execute("SELECT COUNT(*) FROM usuarios WHERE rol = 'admin'").fetchone()[0])
 
     @staticmethod
     def _hash_password(password: str, salt: str | None = None) -> tuple[str, str]:

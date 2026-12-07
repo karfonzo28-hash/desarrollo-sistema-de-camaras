@@ -10,11 +10,37 @@ import uuid
 import cv2
 import numpy as np
 
-from .config import SETTINGS, SNAPSHOTS_DIR
+from .config import SNAPSHOT_MAX_AGE_DAYS, SNAPSHOT_MAX_FILES, SNAPSHOTS_DIR, get_settings_snapshot
 from .db import get_shift_for_timestamp
+from .validation import mask_source
 
 GREEN = (80, 220, 120)
 RED = (60, 60, 240)
+_prune_lock = threading.Lock()
+_prune_counter = 0
+
+
+def prune_snapshots(max_files: int = SNAPSHOT_MAX_FILES, max_age_days: int = SNAPSHOT_MAX_AGE_DAYS) -> int:
+    """Elimina capturas antiguas o excedentes para evitar agotamiento de disco en operación 24/7."""
+    removed = 0
+    cutoff = time.time() - (max_age_days * 86400)
+    with _prune_lock:
+        try:
+            files = sorted(
+                (p for p in SNAPSHOTS_DIR.iterdir() if p.is_file() and p.suffix.lower() == ".jpg"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+        except OSError:
+            return 0
+        for idx, p in enumerate(files):
+            try:
+                if idx >= max_files or p.stat().st_mtime < cutoff:
+                    p.unlink(missing_ok=True)
+                    removed += 1
+            except OSError:
+                pass
+    return removed
 
 
 def parse_source(src):
@@ -54,6 +80,8 @@ class CameraWorker:
     def stop(self):
         self.running = False
         self.status = "detenida"
+        with self._jpeg_cond:
+            self._jpeg_cond.notify_all()
 
     # ---------- lectura (siempre el frame más reciente) ----------
     def _try_yawcam(self, src):
@@ -171,7 +199,8 @@ class CameraWorker:
                 time.sleep(0.05)
                 continue
             h, w = frame.shape[:2]
-            scale = SETTINGS["process_width"] / w if w > SETTINGS["process_width"] else 1.0
+            proc_width = max(160, int(get_settings_snapshot().get("process_width", 640)))
+            scale = proc_width / w if w > proc_width else 1.0
             small = cv2.resize(frame, None, fx=scale, fy=scale) if scale != 1.0 else frame
             faces_now = []
             if self.face_recognition:
@@ -210,9 +239,10 @@ class CameraWorker:
         notes = ""
         shift_name = get_shift_for_timestamp(now)["name"]
 
+        cfg = get_settings_snapshot()
         if known:
             key = f"p{pid}"
-            cooldown_min = float(SETTINGS.get("known_cooldown_min") or (SETTINGS.get("known_cooldown", 600) / 60))
+            cooldown_min = float(cfg.get("known_cooldown_min") or (cfg.get("known_cooldown", 600) / 60))
             cooldown = max(1.0, cooldown_min * 60.0)
             if now - self._last_logged.get(key, 0) < cooldown:
                 return
@@ -228,10 +258,11 @@ class CameraWorker:
                     return
                 if is_rein:
                     is_reincident = 1
-                    notes = rein_info.get("notes", "Sujeto desconocido reincidente (15-20 min)")
+                    cd_min = int(cfg.get("unknown_cooldown_min", 15))
+                    notes = rein_info.get("notes", f"Sujeto desconocido reincidente (>{cd_min} min)")
             else:
                 key = "unknown"
-                cooldown = SETTINGS["unknown_cooldown"]
+                cooldown = max(1.0, float(cfg.get("unknown_cooldown", 10)))
                 if now - self._last_logged.get(key, 0) < cooldown:
                     return
                 self._last_logged[key] = now
@@ -243,6 +274,10 @@ class CameraWorker:
         fname = f"{time.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}.jpg"
         if crop.size:
             cv2.imwrite(str(SNAPSHOTS_DIR / fname), crop)
+            global _prune_counter
+            _prune_counter += 1
+            if _prune_counter % 100 == 0:
+                prune_snapshots()
         eid = self.db.add_event(self.id, self.name, pid, name or "Desconocido",
                                 float(score), not known, fname, is_reincident=is_reincident,
                                 notes=notes, shift=shift_name)
@@ -253,16 +288,19 @@ class CameraWorker:
                        "is_reincident": int(is_reincident), "notes": notes, "shift": shift_name})
 
     # ---------- streaming MJPEG ----------
+    def wait_jpeg(self, timeout: float = 2.0) -> bytes | None:
+        with self._jpeg_cond:
+            self._jpeg_cond.wait(timeout=timeout)
+            return self._jpeg if self.running else None
+
     def mjpeg(self):
         while self.running:
-            with self._jpeg_cond:
-                self._jpeg_cond.wait(timeout=2)
-                jpg = self._jpeg
+            jpg = self.wait_jpeg(timeout=2.0)
             if jpg:
                 yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n"
 
     def info(self):
-        return {"id": self.id, "name": self.name, "source": self.source, "status": self.status,
+        return {"id": self.id, "name": self.name, "source": mask_source(self.source), "status": self.status,
                 "running": self.running, "fps": round(self.fps, 1), "faces": self.faces_now,
                 "face_recognition": int(self.face_recognition), "priority": self.priority,
                 "location": self.location}
