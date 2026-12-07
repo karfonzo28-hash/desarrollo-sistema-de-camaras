@@ -22,8 +22,8 @@ echo  (NO cierres esta ventana mientras uses el sistema)
 echo ======================================================================
 echo.
 
-:: Espera 2 segundos y abre el navegador
-start "" http://localhost:8000
+:: Espera 2 segundos en segundo plano y abre el navegador cuando Uvicorn ya escuchando
+start "" /b cmd /c "timeout /t 2 /nobreak >nul && start "" http://localhost:8000"
 
 :: Ejecuta el servidor
 ".venv\Scripts\python.exe" run.py
