@@ -13,11 +13,11 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: 'Outfit', system-ui, sans-serif; color: var(--text); display: flex; min-height: 100vh;
+  font-family: 'Outfit', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--text); display: flex; min-height: 100vh;
   background: linear-gradient(rgba(10, 14, 24, 0.35), rgba(10, 14, 24, 0.35)),
               url('/static/bg_wallpaper.jpg') center / cover no-repeat fixed, var(--bg);
 }
-code { font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+code { font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace; color: var(--accent); }
 
 /* Sidebar */
 .sidebar { width: 240px; padding: 24px 16px; display: flex; flex-direction: column; gap: 28px;
@@ -103,7 +103,7 @@ h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 16px; }
 .cam-overlay { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
   background: linear-gradient(180deg, rgba(2, 6, 14, 0.85) 0%, rgba(2, 6, 14, 0.35) 70%, transparent 100%); font-size: .82rem; pointer-events: none; z-index: 2; }
 .cam-name { font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.8); display: flex; align-items: center; gap: 6px; }
-.cam-name::before { content: 'CH'; font-family: 'JetBrains Mono', monospace; font-size: .65rem; padding: 1px 4px; border-radius: 4px; background: hsla(190 95% 55% / .18); color: var(--accent); border: 1px solid hsla(190 95% 55% / .3); }
+.cam-ch-pill { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .65rem; padding: 1px 5px; border-radius: 4px; background: hsla(190 95% 55% / .18); color: var(--accent); border: 1px solid hsla(190 95% 55% / .3); }
 .live { display: inline-flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: .72rem; background: rgba(0,0,0,0.5); padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.08); }
 .live::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: pulse 1.4s infinite; }
 .live.warning::before { background: var(--danger); }

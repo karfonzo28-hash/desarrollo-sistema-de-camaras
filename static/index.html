@@ -6,11 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vigilancia Facial · Centro de Monitoreo</title>
   <meta name="description" content="Panel de monitoreo con reconocimiento facial en tiempo real para cámaras IP.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css?v=8">
+  <link rel="stylesheet" href="/static/style.css?v=9">
 </head>
 
 <body class="auth-locked">
@@ -38,9 +34,6 @@
         <input type="password" id="gate-password" placeholder="Ingrese su contraseña"
           style="width: 100%; margin-top: 4px;" autocomplete="current-password">
       </label>
-      <small style="color: var(--muted); font-size: 0.72rem; display: block; margin-top: 4px;">Pista de acceso: usuario
-        <code style="color: var(--accent);">admin1</code> · clave <code
-          style="color: var(--accent);">admin</code></small>
 
       <div class="msg" id="gate-msg" style="margin-top: 10px;"></div>
 
@@ -91,21 +84,20 @@
           </label>
           <div class="roles-row-2">
             <label>Teléfono
-              <input type="tel" id="ru-telefono" placeholder="Ej. 04249613789">
+              <input type="tel" id="ru-telefono" placeholder="Ej. 0414-0000000">
             </label>
             <label>Correo (opcional)
               <input type="email" id="ru-correo" placeholder="correo@alcasa.com">
             </label>
           </div>
-          <label>Contraseña (alfanumérica, mín. 4–8 caracteres)
-            <input type="password" id="ru-password" placeholder="Solo letras y números" autocomplete="new-password">
+          <label>Contraseña (mín. 6 caracteres; admite letras, números y símbolos)
+            <input type="password" id="ru-password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
           </label>
           <div class="pw-strength-wrap">
             <div class="pw-strength-track">
               <div class="pw-strength-fill" id="ru-strength-bar"></div>
             </div>
-            <small id="ru-strength-label" class="pw-strength-text">Seguridad: — (alfanumérica, mín. 4
-              caracteres)</small>
+            <small id="ru-strength-label" class="pw-strength-text">Seguridad: — (mínimo 6 caracteres)</small>
           </div>
           <label>Confirmar contraseña
             <input type="password" id="ru-password-confirm" placeholder="Repita la contraseña"
@@ -159,11 +151,6 @@
               </div>
             </div>
             <div class="user-role-controls">
-              <select id="user-role-selector" class="role-selector" title="Cambiador rápido de rol para pruebas">
-                <option value="admin">Administrador</option>
-                <option value="analista">Analista</option>
-                <option value="operador">Operador</option>
-              </select>
               <div class="key-menu-wrap" id="key-menu-wrap">
                 <button type="button" class="btn-login-key" id="btn-open-login" title="Opciones de sesión"
                   aria-haspopup="true" aria-expanded="false">🔑</button>
@@ -190,7 +177,7 @@
         <div class="stat"><span id="st-persons">0</span><small>Trabajadores</small></div>
         <div class="stat"><span id="st-events">0</span><small>Eventos 24h</small></div>
         <div class="stat danger"><span id="st-unknown">0</span><small>Desconocidos 24h</small></div>
-        <div class="stat warning" title="Sujetos desconocidos que reincidieron en la ventana de 15 a 20 minutos"><span
+        <div class="stat warning" title="Sujetos desconocidos que reincidieron tras el tiempo de espera configurado"><span
             id="st-reincident">0</span><small>Reincidentes</small></div>
       </div>
     </header>
@@ -796,9 +783,6 @@
         <input type="password" id="login-password" placeholder="Ingrese contraseña"
           style="width: 100%; margin-top: 4px;" autocomplete="current-password">
       </label>
-      <small style="color: var(--muted); font-size: 0.72rem; display: block; margin-top: 4px;">Pista de acceso: usuario
-        <code style="color: var(--accent);">admin1</code> · clave <code
-          style="color: var(--accent);">admin</code></small>
 
       <div class="msg" id="login-msg" style="margin-top: 10px;"></div>
 
@@ -948,7 +932,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=12"></script>
+  <script type="module" src="/static/js/main.js?v=13"></script>
 </body>
 
 </html>
