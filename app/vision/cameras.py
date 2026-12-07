@@ -10,9 +10,9 @@ import uuid
 import cv2
 import numpy as np
 
-from .config import SNAPSHOT_MAX_AGE_DAYS, SNAPSHOT_MAX_FILES, SNAPSHOTS_DIR, get_settings_snapshot
-from .db import get_shift_for_timestamp
-from .validation import mask_source
+from ..core.config import SNAPSHOT_MAX_AGE_DAYS, SNAPSHOT_MAX_FILES, SNAPSHOTS_DIR, get_settings_snapshot
+from ..core.validation import mask_source
+from ..db.attendance import get_shift_for_timestamp
 
 GREEN = (80, 220, 120)
 RED = (60, 60, 240)
@@ -63,13 +63,12 @@ class CameraWorker:
         self.status = "detenida"
         self.fps = 0.0
         self.faces_now = []
-        self._raw = None              # último frame crudo
+        self._raw = None
         self._raw_lock = threading.Lock()
-        self._jpeg = None             # último frame anotado (JPEG)
+        self._jpeg = None
         self._jpeg_cond = threading.Condition()
-        self._last_logged = {}        # clave -> timestamp (antirrebote)
+        self._last_logged = {}
 
-    # ---------- ciclo de vida ----------
     def start(self):
         if self.running:
             return
@@ -83,7 +82,6 @@ class CameraWorker:
         with self._jpeg_cond:
             self._jpeg_cond.notify_all()
 
-    # ---------- lectura (siempre el frame más reciente) ----------
     def _try_yawcam(self, src):
         """Soporte nativo para servidores Yawcam (GET /get?id=... + /out.jpg)."""
         if not isinstance(src, str) or not src.lower().startswith(("http://", "https://")):
@@ -190,7 +188,6 @@ class CameraWorker:
         with self._raw_lock:
             return None if self._raw is None else self._raw.copy()
 
-    # ---------- procesamiento ----------
     def _processor(self):
         last_t = time.time()
         while self.running:
@@ -287,7 +284,6 @@ class CameraWorker:
                        "is_unknown": int(not known), "snapshot": fname,
                        "is_reincident": int(is_reincident), "notes": notes, "shift": shift_name})
 
-    # ---------- streaming MJPEG ----------
     def wait_jpeg(self, timeout: float = 2.0) -> bytes | None:
         with self._jpeg_cond:
             self._jpeg_cond.wait(timeout=timeout)

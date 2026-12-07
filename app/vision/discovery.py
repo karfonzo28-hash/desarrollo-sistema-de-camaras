@@ -151,7 +151,7 @@ def discover_onvif(timeout: float = 1.8) -> list[dict]:
         'xmlns:dn="http://www.onvif.org/ver10/network/wsdl">'
         "<e:Header>"
         f"<w:MessageID>{msg_id}</w:MessageID>"
-        "<w:To e:mustUnderstand=\"true\">urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To>"
+        "<w:To e:mustUnderstand=\"true\">urn:schemas-xmlsoap-org:ws:2005:04/discovery</w:To>"
         "<w:Action a:mustUnderstand=\"true\" xmlns:a=\"http://schemas.xmlsoap.org/ws/2004/08/addressing\">"
         "http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action>"
         "</e:Header>"
@@ -243,7 +243,6 @@ def _probe_host_ports(ip: str, timeout: float = 0.28) -> dict | None:
         finally:
             s.close()
 
-    # Solo reportar si expone RTSP (554) o puertos SDK de cámaras (8000 Hikvision / 37777 Dahua)
     if not any(p in open_ports for p in (554, 8000, 37777)):
         return None
 
@@ -264,7 +263,7 @@ def _probe_host_ports(ip: str, timeout: float = 0.28) -> dict | None:
         "gateway": "",
         "http_port": 80 if 80 in open_ports else None,
         "sdk_port": 8000 if 8000 in open_ports else (37777 if 37777 in open_ports else None),
-        "rtsp_port": 554 if 554 in open_ports else 554,
+        "rtsp_port": 554,
         "open_ports": open_ports,
         "activated": "",
         "rtsp_template": _build_rtsp_template(ip, vendor, 554),

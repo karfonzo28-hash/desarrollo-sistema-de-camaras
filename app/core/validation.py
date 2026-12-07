@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 ALLOWED_CAMERA_SCHEMES = {"rtsp", "rtsps", "http", "https"}
 ALLOWED_PRIORITIES = {"recepcion", "baja", "media", "alta", "critica"}
+ALLOWED_PETICION_TIPOS = {"modificar_trabajador", "eliminar_trabajador", "revisar_desconocido"}
 MASKED_PASSWORD = "****"
 
 
@@ -49,7 +50,6 @@ def validate_camera_source(source: str) -> str:
     if not host:
         raise ValueError("La URL de la cámara debe incluir un host o IP válido")
 
-    # Bloquear direcciones link-local/metadata (ej. 169.254.169.254) y 0.0.0.0
     try:
         ip_obj = ipaddress.ip_address(host)
         if ip_obj.is_link_local or ip_obj.is_unspecified:
@@ -131,12 +131,29 @@ def evaluate_password(password: str) -> tuple[bool, str, str]:
     return True, "baja", ""
 
 
+class LoginIn(BaseModel):
+    username: str = Field(..., min_length=1, max_length=64)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
 class CameraIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     source: str = Field(..., min_length=1, max_length=512)
     face_recognition: Optional[bool] = None
     priority: str = "media"
     location: str = Field(default="", max_length=120)
+
+
+class WorkerIn(BaseModel):
+    name: str
+    ficha: str | None = ""
+    cedula: str | None = ""
+    gerencia: str | None = ""
+    departamento: str | None = ""
+    cargo: str | None = ""
+    turno: str | None = "Turno A"
+    turno_entrada: str | None = "Turno A"
+    turno_salida: str | None = "Turno A"
 
 
 class SettingsIn(BaseModel):
@@ -147,6 +164,36 @@ class SettingsIn(BaseModel):
     known_cooldown: Optional[int] = Field(default=None, ge=60, le=86400)
     unknown_cooldown_min: Optional[int] = Field(default=None, ge=1, le=1440)
     unknown_cooldown: Optional[int] = Field(default=None, ge=1, le=3600)
+
+
+class UsuarioIn(BaseModel):
+    nombre: str
+    apellido: str
+    username: str
+    rol: str
+    telefono: str = ""
+    correo: str = ""
+    password: str
+    password_confirm: str
+
+
+class UsuarioUpdateIn(BaseModel):
+    nombre: str
+    apellido: str = ""
+    username: str
+    rol: str
+    telefono: str = ""
+    correo: str = ""
+    password: str = ""
+    password_confirm: str = ""
+
+
+class PeticionIn(BaseModel):
+    tipo: str
+    person_id: Optional[int] = 0
+    person_name: str = "Desconocido"
+    detalles: dict = Field(default_factory=dict)
+    motivo: str = ""
 
 
 class PeticionRespuestaIn(BaseModel):

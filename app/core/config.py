@@ -4,7 +4,7 @@ import os
 import threading
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = Path(os.environ.get("SENTINEL_DATA_DIR", str(BASE_DIR / "data")))
 MODELS_DIR = DATA_DIR / "models"
 SNAPSHOTS_DIR = DATA_DIR / "snapshots"

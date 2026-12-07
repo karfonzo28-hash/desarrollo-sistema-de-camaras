@@ -8,7 +8,7 @@ import uuid
 import cv2
 import numpy as np
 
-from .config import MODEL_URLS, MODELS_DIR, SETTINGS, get_settings_snapshot
+from ..core.config import MODEL_URLS, MODELS_DIR, get_settings_snapshot
 
 DET_MODEL = "face_detection_yunet_2023mar.onnx"
 REC_MODEL = "face_recognition_sface_2021dec.onnx"
@@ -57,7 +57,7 @@ class FaceEngine:
 
     def analyze_photo(self, img):
         """Para fotos subidas (carnet, celulares, etc.): busca primero en orientación normal
-        y solo cae en rotaciones/umbrales bajos si no detecta rostro (evita 180 pasadas innecesarias)."""
+        y solo cae en rotaciones/umbrales bajos si no detecta rostro."""
         passes = [
             ([None], (0.6, 0.4), (640, 480, 800), (0.0, 0.3)),
             ([cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE, cv2.ROTATE_180], (0.5, 0.35), (640, 480), (0.0, 0.3)),
@@ -149,11 +149,9 @@ class UnknownTracker:
         now = time.time()
         cfg = get_settings_snapshot()
         cooldown_sec = max(1.0, float(cfg.get("unknown_cooldown_min", 15)) * 60.0)
-
         threshold = float(cfg.get("rec_threshold", 0.40))
 
         with self.lock:
-            # Poda de entradas que superen el tiempo de retención
             self.entries = [e for e in self.entries if (now - e["last_seen"]) < self.retention_seconds]
 
             best_sim = -1.0
@@ -171,7 +169,6 @@ class UnknownTracker:
                 best_entry["last_seen"] = now
                 best_entry["sightings"] += 1
 
-                # Respetar siempre el cooldown configurado antes de volver a alertar/registrar al mismo desconocido
                 if time_since_last_alert < cooldown_sec:
                     return False, {}, False
 
@@ -182,7 +179,6 @@ class UnknownTracker:
                               "sightings": best_entry["sightings"], "prev_cam": best_entry["camera_name"],
                               "notes": notes}, True
 
-            # Nuevo desconocido detectado por primera vez
             self.entries.append({
                 "id": uuid.uuid4().hex[:8],
                 "emb": emb.copy(),

@@ -5,9 +5,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from app.auth import LoginRateLimiter, create_session_token, resolve_session_user, verify_session_token
-from app.db import Database
-from app.validation import (
+from app.core.security import LoginRateLimiter, create_session_token, resolve_session_user, verify_session_token
+from app.core.validation import (
     PeticionRespuestaIn,
     SettingsIn,
     evaluate_password,
@@ -16,6 +15,7 @@ from app.validation import (
     safe_join_under,
     validate_camera_source,
 )
+from app.db import Database
 
 
 class TestSecurityAndValidation(unittest.TestCase):
