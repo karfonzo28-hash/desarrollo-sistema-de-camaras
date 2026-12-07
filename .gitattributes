@@ -1,0 +1,2 @@
+# AIEF: normalize line endings (prevents CRLF/LF diff noise on updates)
+* text=auto

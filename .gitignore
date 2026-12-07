@@ -1,0 +1,17 @@
+# Python / Entorno virtual
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Datos en tiempo de ejecución y modelos ONNX
+data/vigilancia.db*
+data/faces/
+data/snapshots/
+data/models/
+data/settings.json
+
+# Grafo local y entorno
+graphify-out/
+.env
+*.log

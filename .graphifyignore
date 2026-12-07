@@ -1,0 +1,13 @@
+# AIEF: keep framework boilerplate out of the knowledge graph
+.aief/
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.cursorrules
+CODEX.md
+.vscode/copilot-instructions.md
+memory/README.md
+
+# Runtime surveillance data
+data/snapshots/
+data/faces/
