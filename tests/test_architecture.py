@@ -1,10 +1,13 @@
-"""Pruebas estructurales: garantiza cero colisiones de rutas, capas limpias y main.py delgado."""
+"""Pruebas estructurales: garantiza cero colisiones de rutas, capas limpias, assets válidos y cero XSS inline."""
 import ast
+import re
 import unittest
 from pathlib import Path
 
-APP_DIR = Path(__file__).resolve().parent.parent / "app"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+APP_DIR = ROOT_DIR / "app"
 ROUTERS_DIR = APP_DIR / "routers"
+STATIC_DIR = ROOT_DIR / "static"
 
 
 def _extract_router_routes(router_file: Path) -> list[tuple[str, str]]:
@@ -101,6 +104,29 @@ class TestModularArchitecture(unittest.TestCase):
     def test_no_shadowing_legacy_flat_files(self):
         for legacy in ("auth.py", "cameras.py", "config.py", "db.py", "discovery.py", "engine.py", "validation.py"):
             self.assertFalse((APP_DIR / legacy).exists(), f"Archivo plano legacy aún existe: app/{legacy}")
+
+    def test_frontend_assets_modular_valid_and_zero_inline_onclick(self):
+        self.assertFalse((STATIC_DIR / "app.js").exists(), "Monolito static/app.js no debe existir")
+        self.assertFalse((STATIC_DIR / "style.css").exists(), "Monolito static/style.css no debe existir")
+
+        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        # Todas las referencias /static/... en index.html deben existir en disco
+        refs = re.findall(r'(?:href|src)="/static/([^"?]+)', html)
+        self.assertGreaterEqual(len(refs), 7)
+        for rel in refs:
+            self.assertTrue((STATIC_DIR / rel).is_file(), f"Asset referenciado inexistente: static/{rel}")
+
+        # Cero handlers inline onclick= en HTML o módulos JS
+        self.assertNotIn("onclick=", html)
+        for js_file in (STATIC_DIR / "js").glob("*.js"):
+            self.assertNotIn("onclick=", js_file.read_text(encoding="utf-8"), f"onclick inline en {js_file}")
+
+        # Llaves balanceadas en todos los módulos CSS
+        css_files = sorted((STATIC_DIR / "css").glob("*.css"))
+        self.assertEqual(len(css_files), 6)
+        for css_file in css_files:
+            content = css_file.read_text(encoding="utf-8")
+            self.assertEqual(content.count("{"), content.count("}"), f"Llaves desbalanceadas en {css_file}")
 
 
 if __name__ == "__main__":

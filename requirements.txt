@@ -1,6 +1,6 @@
-fastapi>=0.110
-uvicorn>=0.29
-opencv-python>=4.9
-numpy>=1.26
-python-multipart>=0.0.9
-websockets>=12
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+opencv-python>=4.10,<5.0
+numpy>=1.26,<3.0
+python-multipart>=0.0.9,<1.0
+websockets>=12,<16

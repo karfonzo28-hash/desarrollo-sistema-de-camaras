@@ -1,0 +1,18 @@
+[project]
+name = "sentinel-alcasa"
+version = "1.0.0"
+description = "Sistema local de monitoreo por cámaras IP, reconocimiento facial y control de asistencia laboral (CVG ALCASA)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [".venv", "data", "graphify-out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501"]
