@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { initAudit, loadAudit } from './audit.js';
-import { bootstrapAuth, closeLoginModal, initAuth } from './auth.js';
+import { bootstrapAuth, closeLoginModal, initAuth, renderRolesUsersOnline, syncRolesFromServer } from './auth.js';
 import {
   buildCameraActivityRow,
   closeCameraActivityModal,
@@ -43,6 +43,31 @@ import {
 import { initSettings, loadSettings } from './settings.js';
 import { ROLES, TITLES, hooks, state } from './state.js';
 import { $, $$ } from './utils.js';
+
+function applyTheme(theme) {
+  const t = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('sentinel_theme', t); } catch {}
+  $$('[data-theme-toggle]').forEach((btn) => {
+    const icon = btn.querySelector('.theme-icon');
+    const lbl = btn.querySelector('.theme-label');
+    if (icon) icon.textContent = t === 'light' ? '🌙' : '☀️';
+    if (lbl) lbl.textContent = t === 'light' ? 'Oscuro' : 'Claro';
+    btn.title = t === 'light' ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+  });
+}
+
+function initTheme() {
+  let saved = 'dark';
+  try { saved = localStorage.getItem('sentinel_theme') || 'dark'; } catch {}
+  applyTheme(saved);
+  $$('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(cur === 'light' ? 'dark' : 'light');
+    });
+  });
+}
 
 function show(view) {
   if (ROLES[state.currentRole] && !ROLES[state.currentRole].allowedViews.includes(view)) {
@@ -111,6 +136,15 @@ function connectWS() {
       if (state.currentView === 'audit') loadAudit();
       return;
     }
+    if (msg.type === 'online_users') {
+      state.onlineUsers = new Set(Array.isArray(msg.users) ? msg.users : []);
+      renderRolesUsersOnline();
+      return;
+    }
+    if (msg.type === 'roles_updated') {
+      syncRolesFromServer();
+      return;
+    }
     if (msg.type !== 'event') return;
 
     const e = msg.data;
@@ -138,6 +172,7 @@ async function bootAppData() {
   if (state.appBooted) return;
   state.appBooted = true;
   state.wsShouldReconnect = true;
+  await syncRolesFromServer();
   await loadCameras();
   loadStats();
   connectWS();
@@ -209,6 +244,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+initTheme();
 initGridControls();
 initCameras();
 initPersons();

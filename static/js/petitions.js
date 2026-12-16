@@ -81,9 +81,19 @@ export async function loadPetitions() {
   try {
     const list = await api('/api/peticiones');
     petitionsCache = list;
-    const filtered = state.currentPetitionFilter === 'todas'
+    const dateFilter = $('#req-date-filter')?.value || '';
+    let filtered = state.currentPetitionFilter === 'todas'
       ? list
       : list.filter((p) => p.estado === state.currentPetitionFilter);
+    if (dateFilter) {
+      filtered = filtered.filter((p) => {
+        const d = new Date((p.created_at || 0) * 1000);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}` === dateFilter;
+      });
+    }
 
     if (!filtered.length) {
       tbody.innerHTML = '';
@@ -315,6 +325,7 @@ export function initPetitions() {
     }
   });
 
+  $('#req-date-filter')?.addEventListener('change', loadPetitions);
   $('#btn-orm-close')?.addEventListener('click', closeOperatorReviewModal);
   $('#btn-orm-cancel')?.addEventListener('click', closeOperatorReviewModal);
   $('#operator-review-modal')?.addEventListener('click', (e) => {

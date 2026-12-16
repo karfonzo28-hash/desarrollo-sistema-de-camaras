@@ -17,6 +17,7 @@ export const ROLES = {
     canDirectEdit: true,
     canDirectDelete: true,
     canPetitions: true,
+    canManageCameras: true,
   },
   analista: {
     name: 'Analista',
@@ -26,15 +27,17 @@ export const ROLES = {
     canDirectEdit: false,
     canDirectDelete: false,
     canPetitions: false,
+    canManageCameras: false,
   },
   operador: {
     name: 'Operador',
     icon: '👁️',
-    allowedViews: ['monitor', 'persons', 'events'],
+    allowedViews: ['monitor', 'events', 'cameras', 'requests'],
     canEnroll: false,
     canDirectEdit: false,
     canDirectDelete: false,
     canPetitions: false,
+    canManageCameras: false,
   },
 };
 
@@ -56,6 +59,8 @@ export const state = {
   wsShouldReconnect: false,
   wsReconnectTimer: null,
   intervals: [],
+  onlineUsers: new Set(),
+  rolesList: [],
 };
 
 export const hooks = {

@@ -4,6 +4,42 @@ import { $, esc, lockBodyScroll, showNotice } from './utils.js';
 
 let rolesUsersCache = [];
 
+export async function syncRolesFromServer() {
+  try {
+    const list = await api('/api/roles');
+    if (!Array.isArray(list) || !list.length) return;
+    state.rolesList = list;
+    list.forEach((r) => {
+      ROLES[r.slug] = {
+        name: r.name,
+        icon: r.slug === 'admin' ? '🛡️' : (r.slug === 'analista' ? '📊' : '👁️'),
+        color: r.color || '#38bdf8',
+        rank: r.rank ?? 10,
+        allowedViews: r.permissions?.allowedViews || ['monitor'],
+        canEnroll: Boolean(r.permissions?.canEnroll),
+        canDirectEdit: Boolean(r.permissions?.canDirectEdit),
+        canDirectDelete: Boolean(r.permissions?.canDirectDelete),
+        canPetitions: Boolean(r.permissions?.canPetitions),
+        canManageCameras: Boolean(r.permissions?.canManageCameras),
+      };
+    });
+    const sel = $('#ru-rol');
+    if (sel) {
+      const prev = sel.value;
+      sel.innerHTML = list.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
+      if (prev && list.some((r) => r.slug === prev)) sel.value = prev;
+    }
+    if (state.currentUser) applySessionUser(state.currentUser);
+    if (!$('#role-manager-screen')?.classList.contains('hidden')) renderRoleManagerList();
+  } catch {}
+}
+
+export function renderRolesUsersOnline() {
+  if (!$('#roles-screen')?.classList.contains('hidden')) {
+    renderRolesUsersList();
+  }
+}
+
 export function setAuthLocked(locked) {
   document.body.classList.toggle('auth-locked', locked);
   $('#auth-gate')?.classList.toggle('hidden', !locked);
@@ -35,6 +71,7 @@ export function applySessionUser(user) {
   if ($('#menu-roles')) $('#menu-roles').style.display = role === 'admin' ? '' : 'none';
 
   const navMap = {
+    persons: '#nav-persons',
     cameras: '#nav-cameras',
     settings: '#nav-settings',
     requests: '#nav-requests',
@@ -44,6 +81,15 @@ export function applySessionUser(user) {
     const el = $(sel);
     if (el) el.style.display = r.allowedViews.includes(view) ? '' : 'none';
   });
+
+  const canManageCams = Boolean(r.canManageCameras);
+  const camAddPanel = $('#view-cameras .two-col > .panel:first-child');
+  const camTwoCol = $('#view-cameras .two-col');
+  if (camAddPanel && camTwoCol) {
+    camAddPanel.style.display = canManageCams ? '' : 'none';
+    camTwoCol.style.gridTemplateColumns = canManageCams ? '' : '1fr';
+  }
+  if ($('#tab-cam-discover')) $('#tab-cam-discover').style.display = canManageCams ? '' : 'none';
 
   const enrollPanel = document.querySelector('#view-persons .two-col > .panel:first-child');
   const personsCol = document.querySelector('#view-persons .two-col');
@@ -104,32 +150,57 @@ function resetRoleUserForm() {
   updatePasswordStrengthUI();
 }
 
+function setRolesFormExpanded(expanded) {
+  $('#roles-form-panel')?.classList.toggle('hidden', !expanded);
+  $('#roles-screen-grid')?.classList.toggle('form-collapsed', !expanded);
+}
+
+function renderRolesUsersList() {
+  const box = $('#roles-users-list');
+  if (!box) return;
+  if (!rolesUsersCache.length) {
+    box.innerHTML = '<p class="hint">Aún no hay usuarios registrados.</p>';
+    return;
+  }
+  const sorted = [...rolesUsersCache].sort((a, b) => {
+    const ra = a.rol === 'admin' ? -1 : (ROLES[a.rol]?.rank ?? 99);
+    const rb = b.rol === 'admin' ? -1 : (ROLES[b.rol]?.rank ?? 99);
+    if (ra !== rb) return ra - rb;
+    return `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, 'es');
+  });
+  box.innerHTML = sorted.map((u) => {
+    const roleLabel = ROLES[u.rol]?.name || u.rol;
+    const isOnline = state.onlineUsers?.has(u.username);
+    const onlineDot = `<span class="dot ${isOnline ? 'on' : ''}" title="${isOnline ? 'En línea' : 'Desconectado'}" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span>`;
+    const uname = u.username ? ` <span style="color:var(--accent); font-weight:500;">@${esc(u.username)}</span>` : '';
+    const contact = [u.telefono ? `Tel: ${esc(u.telefono)}` : '', u.correo ? esc(u.correo) : ''].filter(Boolean).join(' · ');
+    return `<div class="role-user-card">
+      <div>
+        <strong>${onlineDot}${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
+        <small>${esc(roleLabel)} · Clave ${esc(u.password_level)}</small>
+        ${contact ? `<small>${contact}</small>` : ''}
+      </div>
+      <div class="role-user-actions">
+        <button type="button" class="btn sm" data-user-action="edit" data-id="${u.id}">Modificar</button>
+        <button type="button" class="btn danger sm" data-user-action="delete" data-id="${u.id}">Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 async function loadRolesUsers() {
   const box = $('#roles-users-list');
   if (!box) return;
   try {
-    const users = await api('/api/usuarios');
+    const [users, onlineRes] = await Promise.all([
+      api('/api/usuarios'),
+      api('/api/usuarios/online').catch(() => ({ users: [] })),
+    ]);
     rolesUsersCache = users;
-    if (!users.length) {
-      box.innerHTML = '<p class="hint">Aún no hay usuarios registrados.</p>';
-      return;
+    if (Array.isArray(onlineRes?.users)) {
+      state.onlineUsers = new Set(onlineRes.users);
     }
-    box.innerHTML = users.map((u) => {
-      const roleLabel = ROLES[u.rol]?.name || u.rol;
-      const uname = u.username ? ` <span style="color:var(--accent); font-weight:500;">@${esc(u.username)}</span>` : '';
-      const contact = [u.telefono ? `Tel: ${esc(u.telefono)}` : '', u.correo ? esc(u.correo) : ''].filter(Boolean).join(' · ');
-      return `<div class="role-user-card">
-        <div>
-          <strong>${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
-          <small>${esc(roleLabel)} · Clave ${esc(u.password_level)}</small>
-          ${contact ? `<small>${contact}</small>` : ''}
-        </div>
-        <div class="role-user-actions">
-          <button type="button" class="btn sm" data-user-action="edit" data-id="${u.id}">Modificar</button>
-          <button type="button" class="btn danger sm" data-user-action="delete" data-id="${u.id}">Eliminar</button>
-        </div>
-      </div>`;
-    }).join('');
+    renderRolesUsersList();
   } catch (err) {
     box.innerHTML = `<p class="hint">Error cargando usuarios: ${esc(err.message)}</p>`;
   }
@@ -138,6 +209,7 @@ async function loadRolesUsers() {
 function editRoleUser(uid) {
   const u = rolesUsersCache.find((x) => x.id === uid);
   if (!u) return;
+  setRolesFormExpanded(true);
   $('#ru-edit-id').value = String(u.id);
   $('#ru-form-title').textContent = `Modificar usuario (@${u.username || u.nombre})`;
   $('#btn-ru-submit').textContent = 'Guardar cambios';
@@ -193,6 +265,7 @@ function openRolesScreen() {
   closeKeyMenu();
   if (state.currentRole !== 'admin') return;
   resetRoleUserForm();
+  setRolesFormExpanded(false);
   $('#ru-msg').textContent = '';
   $('#ru-msg').className = 'msg';
   document.body.classList.add('roles-mode');
@@ -203,6 +276,73 @@ function openRolesScreen() {
 function closeRolesScreen() {
   document.body.classList.remove('roles-mode');
   $('#roles-screen')?.classList.add('hidden');
+  $('#role-manager-screen')?.classList.add('hidden');
+  closeRoleEditorModal();
+}
+
+function renderRoleManagerList() {
+  const box = $('#role-manager-list');
+  if (!box) return;
+  const list = state.rolesList || [];
+  if (!list.length) {
+    box.innerHTML = '<p class="hint">No hay roles registrados.</p>';
+    return;
+  }
+  box.innerHTML = list.map((r) => {
+    const views = (r.permissions?.allowedViews || []).join(', ');
+    const delBtn = !r.is_system
+      ? `<button type="button" class="btn danger sm" data-role-action="delete" data-id="${r.id}">Eliminar</button>`
+      : '';
+    return `<div class="role-user-card">
+      <div>
+        <strong><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${esc(r.color)}; margin-right:8px;"></span>${esc(r.name)}</strong>
+        <small>Slug: ${esc(r.slug)} · ${r.member_count || 0} usuario(s)</small>
+        <small>Vistas: ${esc(views || 'ninguna')}</small>
+      </div>
+      <div class="role-user-actions">
+        <button type="button" class="btn sm" data-role-action="edit" data-id="${r.id}">Editar</button>
+        ${delBtn}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openRoleManagerScreen() {
+  if (state.currentRole !== 'admin') return;
+  $('#roles-screen')?.classList.add('hidden');
+  $('#role-manager-screen')?.classList.remove('hidden');
+  syncRolesFromServer().then(renderRoleManagerList);
+}
+
+function closeRoleManagerScreen() {
+  $('#role-manager-screen')?.classList.add('hidden');
+  $('#roles-screen')?.classList.remove('hidden');
+}
+
+function openRoleEditorModal(roleId = null) {
+  const role = roleId ? (state.rolesList || []).find((r) => r.id === roleId) : null;
+  $('#re-id').value = role ? String(role.id) : '';
+  $('#re-modal-title').textContent = role ? `Editar rol: ${role.name}` : 'Nuevo rol';
+  $('#re-name').value = role ? role.name : '';
+  $('#re-color').value = role ? (role.color || '#38bdf8') : '#38bdf8';
+  const perms = role?.permissions || { allowedViews: ['monitor'] };
+  document.querySelectorAll('.re-view-chk').forEach((chk) => {
+    chk.checked = (perms.allowedViews || []).includes(chk.value);
+  });
+  $('#re-can-enroll').checked = Boolean(perms.canEnroll);
+  $('#re-can-edit').checked = Boolean(perms.canDirectEdit);
+  $('#re-can-delete').checked = Boolean(perms.canDirectDelete);
+  $('#re-can-petitions').checked = Boolean(perms.canPetitions);
+  $('#re-can-cameras').checked = Boolean(perms.canManageCameras);
+  $('#re-msg').textContent = '';
+  $('#re-msg').className = 'msg';
+  $('#role-editor-modal')?.classList.remove('hidden');
+  lockBodyScroll(true);
+}
+
+function closeRoleEditorModal() {
+  $('#role-editor-modal')?.classList.add('hidden');
+  lockBodyScroll(false);
 }
 
 async function logoutSession() {
@@ -286,6 +426,69 @@ export function initAuth() {
 
   $('#menu-roles')?.addEventListener('click', openRolesScreen);
   $('#btn-roles-back')?.addEventListener('click', closeRolesScreen);
+  $('#btn-toggle-new-user')?.addEventListener('click', () => {
+    resetRoleUserForm();
+    setRolesFormExpanded(true);
+    $('#ru-nombre')?.focus();
+  });
+  $('#btn-ru-close-form')?.addEventListener('click', () => setRolesFormExpanded(false));
+  $('#btn-open-role-manager')?.addEventListener('click', openRoleManagerScreen);
+  $('#btn-role-mgr-back')?.addEventListener('click', closeRoleManagerScreen);
+  $('#btn-new-role')?.addEventListener('click', () => openRoleEditorModal(null));
+  $('#btn-re-close')?.addEventListener('click', closeRoleEditorModal);
+  $('#btn-re-cancel')?.addEventListener('click', closeRoleEditorModal);
+  $('#role-editor-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'role-editor-modal') closeRoleEditorModal();
+  });
+  $('#role-manager-list')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-role-action]');
+    if (!btn) return;
+    const id = Number(btn.dataset.id);
+    if (btn.dataset.roleAction === 'edit') openRoleEditorModal(id);
+    else if (btn.dataset.roleAction === 'delete') {
+      if (!confirm('¿Eliminar este rol?')) return;
+      try {
+        await api(`/api/roles/${id}`, { method: 'DELETE' });
+        await syncRolesFromServer();
+        renderRoleManagerList();
+      } catch (err) {
+        showNotice(err.message, true);
+      }
+    }
+  });
+  $('#btn-re-save')?.addEventListener('click', async () => {
+    const id = $('#re-id').value.trim();
+    const name = $('#re-name').value.trim();
+    const color = $('#re-color').value || '#38bdf8';
+    const msgEl = $('#re-msg');
+    if (name.length < 2) {
+      msgEl.textContent = 'El nombre del rol debe tener al menos 2 caracteres';
+      msgEl.className = 'msg err';
+      return;
+    }
+    const allowedViews = [...document.querySelectorAll('.re-view-chk:checked')].map((c) => c.value);
+    const permissions = {
+      allowedViews,
+      canEnroll: $('#re-can-enroll').checked,
+      canDirectEdit: $('#re-can-edit').checked,
+      canDirectDelete: $('#re-can-delete').checked,
+      canPetitions: $('#re-can-petitions').checked,
+      canManageCameras: $('#re-can-cameras').checked,
+    };
+    try {
+      await api(id ? `/api/roles/${id}` : '/api/roles', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, color, permissions }),
+      });
+      closeRoleEditorModal();
+      await syncRolesFromServer();
+      renderRoleManagerList();
+    } catch (err) {
+      msgEl.textContent = `✖ ${err.message}`;
+      msgEl.className = 'msg err';
+    }
+  });
   $('#menu-open-login')?.addEventListener('click', openLoginModal);
   $('#menu-logout')?.addEventListener('click', logoutSession);
   $('#btn-login-close')?.addEventListener('click', closeLoginModal);

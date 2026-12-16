@@ -41,6 +41,7 @@ Monolito modular en Python: `run.py` levanta Uvicorn con FastAPI (`app/main.py`)
 
 ## Recent decisions
 
+- [2026-12-16] Sincronizada e integrada la arquitectura modular de GitHub (`app/core/`, `app/db/`, `app/vision/`, `app/routers/`, `static/css/`, `static/js/` ES Modules, cookies `HttpOnly` HMAC y `tests/`) con las mejoras locales: optimización de inferencia/MJPEG (`_INFERENCE_SEM`, `_mjpeg_viewers`, `analysis_fps`/`stream_fps`), roles dinámicos (`/api/roles`, `#role-manager-screen`), presencia en línea (`/api/usuarios/online`), selector de tema claro/oscuro (`sentinel_theme`), filtro de fecha en bandeja de peticiones (`solicitante_usuario`), permisos de solo lectura de cámaras para Operador y requerimientos en `README.md` (excluyendo `password_plain` por seguridad).
 - [2026-11-23] Corregido el cooldown de desconocidos en `UnknownTracker` (`unknown_cooldown_min = 15` min por defecto, configurable desde Ajustes en `static/app.js` y `/api/settings`).
 - [2026-11-23] Inicialización de memoria del proyecto y generación del grafo de conocimiento (`graphify-out/`) excluyendo `data/snapshots/` y `data/faces/` — ver `memory/decisions.md`.
 

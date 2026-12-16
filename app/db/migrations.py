@@ -1,5 +1,6 @@
 """Esquema SQL inicial y migraciones idempotentes para SQLite."""
 import hashlib
+import json
 import os
 import secrets
 import time
@@ -118,6 +119,7 @@ def run_migrations(conn) -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             created_at REAL NOT NULL,
             solicitante TEXT NOT NULL DEFAULT 'Analista',
+            solicitante_usuario TEXT NOT NULL DEFAULT '',
             tipo TEXT NOT NULL,
             person_id INTEGER NOT NULL,
             person_name TEXT NOT NULL,
@@ -129,6 +131,9 @@ def run_migrations(conn) -> None:
             respuesta_notas TEXT
         )
     """)
+    cols = _table_columns(conn, "peticiones")
+    if "solicitante_usuario" not in cols:
+        conn.execute("ALTER TABLE peticiones ADD COLUMN solicitante_usuario TEXT NOT NULL DEFAULT ''")
 
     # Auditoría
     conn.execute("""
@@ -179,5 +184,44 @@ def run_migrations(conn) -> None:
             INSERT INTO usuarios (nombre, apellido, username, rol, telefono, correo, password_hash, password_salt, password_level, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, ("Administrador", "Principal", "admin1", "admin", "", "", pw_hash, salt, "baja", time.time()))
+
+    # Roles dinámicos
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS roles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            slug TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL,
+            color TEXT NOT NULL DEFAULT '#38bdf8',
+            rank INTEGER NOT NULL DEFAULT 10,
+            is_system INTEGER NOT NULL DEFAULT 0,
+            permissions_json TEXT NOT NULL DEFAULT '{}',
+            created_at REAL NOT NULL
+        )
+    """)
+    if conn.execute("SELECT COUNT(*) FROM roles").fetchone()[0] == 0:
+        now = time.time()
+        defaults = [
+            ("admin", "Administrador", "#38bdf8", 0, 1, {
+                "allowedViews": ["monitor", "persons", "events", "cameras", "settings", "requests", "audit"],
+                "canEnroll": True, "canDirectEdit": True, "canDirectDelete": True,
+                "canPetitions": True, "canManageCameras": True,
+            }),
+            ("analista", "Analista", "#a855f7", 1, 1, {
+                "allowedViews": ["monitor", "persons", "events"],
+                "canEnroll": True, "canDirectEdit": False, "canDirectDelete": False,
+                "canPetitions": False, "canManageCameras": False,
+            }),
+            ("operador", "Operador", "#22c55e", 2, 1, {
+                "allowedViews": ["monitor", "events", "cameras", "requests"],
+                "canEnroll": False, "canDirectEdit": False, "canDirectDelete": False,
+                "canPetitions": False, "canManageCameras": False,
+            }),
+        ]
+        for slug, name, color, rank, is_sys, perms in defaults:
+            conn.execute(
+                """INSERT INTO roles (slug, name, color, rank, is_system, permissions_json, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (slug, name, color, rank, is_sys, json.dumps(perms, ensure_ascii=False), now),
+            )
 
     conn.commit()

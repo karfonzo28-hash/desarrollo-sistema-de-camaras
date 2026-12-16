@@ -11,8 +11,9 @@ router = APIRouter(prefix="/api/peticiones", tags=["petitions"])
 
 
 @router.get("")
-def get_peticiones(estado: str | None = None, _user: dict = Depends(require_admin)):
-    return db.list_peticiones(estado)
+def get_peticiones(estado: str | None = None, user: dict = Depends(get_current_user)):
+    solicitante_usuario = None if user["rol"] == "admin" else user["username"]
+    return db.list_peticiones(estado, solicitante_usuario=solicitante_usuario)
 
 
 @router.post("")
@@ -27,6 +28,7 @@ async def create_peticion(req: PeticionIn, user: dict = Depends(get_current_user
         person_name=(req.person_name or "Desconocido").strip(),
         detalles_json=json.dumps(req.detalles),
         motivo=(req.motivo or "").strip(),
+        solicitante_usuario=user["username"],
     )
     peticion = db.get_peticion(pid)
     tipo_txt = {

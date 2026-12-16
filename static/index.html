@@ -17,6 +17,10 @@
 <body class="auth-locked">
   <!-- PANTALLA DE ACCESO AL SISTEMA (SIN SESIÓN ACTIVA) -->
   <div id="auth-gate" class="auth-gate">
+    <button type="button" class="btn-theme-toggle auth-gate-theme-btn" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+      <span class="theme-icon" aria-hidden="true">☀️</span>
+      <span class="theme-label">Claro</span>
+    </button>
     <div class="auth-gate-card panel">
       <div class="auth-gate-logos">
         <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo">
@@ -58,16 +62,26 @@
             <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" style="height:32px;">
           </div>
           <div>
-            <h2 style="margin: 0; font-size: 1.25rem;">Gestión de Roles y Usuarios</h2>
+            <h2 style="margin: 0; font-size: 1.25rem;">Gestión de Usuarios</h2>
             <small style="color: var(--muted);">Administración de accesos, credenciales y contactos · Sentinel</small>
           </div>
         </div>
-        <button type="button" class="btn" id="btn-roles-back">← Volver al panel principal</button>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" class="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+            <span class="theme-icon" aria-hidden="true">☀️</span>
+            <span class="theme-label">Claro</span>
+          </button>
+          <button type="button" class="btn" id="btn-open-role-manager">🛡️ Roles y Privilegios</button>
+          <button type="button" class="btn" id="btn-roles-back">← Volver al panel principal</button>
+        </div>
       </header>
 
-      <div class="roles-screen-grid">
-        <section class="panel roles-form-col">
-          <h3 id="ru-form-title" style="font-size: 1.02rem; margin: 0 0 14px;">Registrar nuevo usuario</h3>
+      <div class="roles-screen-grid form-collapsed" id="roles-screen-grid">
+        <section class="panel roles-form-col hidden" id="roles-form-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+            <h3 id="ru-form-title" style="font-size: 1.02rem; margin: 0;">Registrar nuevo usuario</h3>
+            <button type="button" class="btn sm" id="btn-ru-close-form" title="Cerrar formulario" aria-label="Cerrar formulario">✕</button>
+          </div>
           <input type="hidden" id="ru-edit-id" value="">
           <div class="roles-row-2">
             <label>Nombre
@@ -116,11 +130,83 @@
         </section>
 
         <section class="panel roles-list-col">
-          <h3 style="font-size: 1.02rem; margin: 0 0 14px;">Usuarios registrados</h3>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+            <h3 style="font-size: 1.02rem; margin: 0;">Usuarios registrados</h3>
+            <button type="button" class="btn primary sm" id="btn-toggle-new-user">+ Nuevo usuario</button>
+          </div>
           <div id="roles-users-list" class="roles-users-list">
             <p class="hint">Cargando…</p>
           </div>
         </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DEDICADA: ROLES Y PRIVILEGIOS -->
+  <div id="role-manager-screen" class="roles-screen hidden">
+    <div class="roles-screen-inner">
+      <header class="roles-screen-header panel">
+        <div class="roles-screen-title">
+          <div>
+            <h2 style="margin: 0; font-size: 1.25rem;">Roles y Privilegios</h2>
+            <small style="color: var(--muted);">Personalización de permisos y jerarquía de acceso · Sentinel</small>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" class="btn primary sm" id="btn-new-role">+ Nuevo rol</button>
+          <button type="button" class="btn" id="btn-role-mgr-back">← Volver a Usuarios</button>
+        </div>
+      </header>
+      <section class="panel">
+        <div id="role-manager-list" class="roles-users-list">
+          <p class="hint">Cargando roles…</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITOR DE ROL -->
+  <div class="modal-backdrop hidden" id="role-editor-modal">
+    <div class="modal panel" style="max-width: 520px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 id="re-modal-title" style="font-size: 1.15rem; margin: 0;">Nuevo rol</h2>
+        <button type="button" class="btn-close-modal" id="btn-re-close" style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+      </div>
+      <input type="hidden" id="re-id" value="">
+      <div class="roles-row-2">
+        <label>Nombre del rol
+          <input type="text" id="re-name" placeholder="Ej. Supervisor">
+        </label>
+        <label>Color distintivo
+          <input type="color" id="re-color" value="#38bdf8" style="height: 38px; padding: 3px;">
+        </label>
+      </div>
+      <div style="margin-top: 12px;">
+        <strong style="font-size: 0.85rem; display: block; margin-bottom: 6px;">Vistas permitidas</strong>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.84rem;">
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="monitor" checked> Monitoreo</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="persons"> Trabajador</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="events"> Registros</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="cameras"> Cámaras</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="requests"> Bandeja de peticiones</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="audit"> Auditoría</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="settings"> Ajustes</label>
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <strong style="font-size: 0.85rem; display: block; margin-bottom: 6px;">Capacidades</strong>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.84rem;">
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-enroll"> Registrar trabajadores</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-edit"> Editar trabajadores</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-delete"> Eliminar trabajadores</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-petitions"> Aprobar peticiones</label>
+          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-cameras"> Gestionar cámaras</label>
+        </div>
+      </div>
+      <div class="msg" id="re-msg" style="margin-top: 10px;"></div>
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button type="button" class="btn" id="btn-re-cancel">Cancelar</button>
+        <button type="button" class="btn primary" id="btn-re-save">Guardar rol</button>
       </div>
     </div>
   </div>
@@ -135,7 +221,7 @@
       <button type="button" class="nav-btn" data-view="persons" id="nav-persons">Trabajador</button>
       <button type="button" class="nav-btn" data-view="events" id="nav-events">Registros</button>
       <button type="button" class="nav-btn" data-view="cameras" id="nav-cameras">Cámaras</button>
-      <button type="button" class="nav-btn" data-view="requests" id="nav-requests">Peticiones <span
+      <button type="button" class="nav-btn" data-view="requests" id="nav-requests">Bandeja de peticiones <span
           id="badge-requests-count" class="badge-pending-count" style="display:none;">0</span></button>
       <button type="button" class="nav-btn" data-view="audit" id="nav-audit">Auditoría</button>
       <button type="button" class="nav-btn" data-view="settings" id="nav-settings">Ajustes</button>
@@ -148,6 +234,10 @@
       <div class="topbar-header">
         <h1 id="view-title">Monitoreo en vivo</h1>
         <div class="topbar-right">
+          <button type="button" class="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+            <span class="theme-icon" aria-hidden="true">☀️</span>
+            <span class="theme-label">Claro</span>
+          </button>
           <div class="user-profile-widget" id="user-profile-widget">
             <div class="user-role-badge" id="user-role-badge">
               <div class="user-role-info">
@@ -160,7 +250,7 @@
                 <button type="button" class="btn-login-key" id="btn-open-login" title="Opciones de sesión"
                   aria-haspopup="true" aria-expanded="false">🔑</button>
                 <div class="key-dropdown hidden" id="auth-key-menu" role="menu">
-                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Roles</button>
+                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Usuarios</button>
                   <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar
                     sesión</button>
                   <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar
@@ -469,6 +559,7 @@
             <h2>Bandeja de Peticiones y Autorizaciones</h2>
           </div>
           <div class="requests-filter-tabs">
+            <input type="date" id="req-date-filter" title="Filtrar por fecha" style="padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-input); color: var(--text); font-size: 0.82rem;">
             <button type="button" class="req-filter-btn active" data-req-filter="todas">Todas</button>
             <button type="button" class="req-filter-btn" data-req-filter="pendiente">Pendientes</button>
             <button type="button" class="req-filter-btn" data-req-filter="aprobada">Aprobadas</button>
@@ -762,7 +853,7 @@
 
       <div class="modal-actions" style="margin-top: 16px;">
         <button class="btn" id="btn-eu-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-eu-save" type="button">✔ Registrar en nómina</button>
+        <button class="btn primary-inline" id="btn-eu-save" type="button">✔ Registrar</button>
       </div>
     </div>
   </div>

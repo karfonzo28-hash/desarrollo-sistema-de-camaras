@@ -9,8 +9,42 @@
   --accent2: hsl(265 90% 66%);
   --ok: hsl(150 70% 50%);
   --danger: hsl(355 85% 62%);
+  --surface-input: hsla(225 30% 10% / .65);
   --radius: 16px;
 }
+
+[data-theme="light"] {
+  --bg: hsl(215 30% 95%);
+  --bg2: hsl(215 25% 98%);
+  --glass: hsla(0 0% 100% / .82);
+  --border: hsla(215 30% 50% / .18);
+  --text: hsl(222 35% 16%);
+  --muted: hsl(215 18% 42%);
+  --accent: hsl(198 90% 40%);
+  --accent2: hsl(265 75% 54%);
+  --ok: hsl(150 65% 36%);
+  --danger: hsl(355 78% 50%);
+  --surface-input: hsla(215 25% 94% / .92);
+}
+
+[data-theme="light"] body {
+  background: linear-gradient(rgba(241, 245, 249, 0.85), rgba(241, 245, 249, 0.88)),
+              url('/static/bg_wallpaper.jpg') center / cover no-repeat fixed, var(--bg);
+}
+
+[data-theme="light"] .sidebar {
+  background: hsla(0 0% 100% / .85);
+}
+
+.btn-theme-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--glass);
+  color: var(--text); font: inherit; font-size: .82rem; font-weight: 500;
+  cursor: pointer; transition: .2s; backdrop-filter: blur(8px);
+}
+.btn-theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.auth-gate-theme-btn { position: fixed; top: 18px; right: 20px; z-index: 20; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
