@@ -10,6 +10,7 @@ data/faces/
 data/snapshots/
 data/models/
 data/settings.json
+data/.session_secret
 
 # Grafo local y entorno
 graphify-out/
