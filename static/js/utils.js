@@ -29,11 +29,21 @@ export const SHIFT_HOURS = {
 
 export const PRIORITY_LABELS = {
   recepcion: { text: 'Recepción', colorName: 'Recepción', class: 'recepcion', title: 'Recepción (Control Central Entrada / Salida)' },
-  baja: { text: '🟢 Verde', colorName: 'Verde', class: 'baja', title: 'Identificación Verde' },
-  media: { text: '🟡 Amarillo', colorName: 'Amarillo', class: 'media', title: 'Identificación Amarillo' },
-  alta: { text: '🟠 Naranja', colorName: 'Naranja', class: 'alta', title: 'Identificación Naranja' },
-  critica: { text: '🔴 Rojo', colorName: 'Rojo', class: 'critica', title: 'Identificación Rojo' },
+  baja: { text: 'Verde', colorName: 'Verde', class: 'baja', title: 'Identificación Verde' },
+  media: { text: 'Amarillo', colorName: 'Amarillo', class: 'media', title: 'Identificación Amarillo' },
+  alta: { text: 'Naranja', colorName: 'Naranja', class: 'alta', title: 'Identificación Naranja' },
+  critica: { text: 'Rojo', colorName: 'Rojo', class: 'critica', title: 'Identificación Rojo' },
 };
+
+const USER_PLACEHOLDER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>';
+
+export function renderThumb(url, alt = '', link = false) {
+  if (!url) {
+    return `<span class="thumb-placeholder" aria-hidden="true">${USER_PLACEHOLDER_SVG}</span>`;
+  }
+  const img = `<img src="${url}" alt="${esc(alt)}" loading="lazy">`;
+  return link ? `<a href="${url}" target="_blank" rel="noopener">${img}</a>` : img;
+}
 
 export function getPriorityBadge(p, loc = '') {
   const prio = (p || 'media').toLowerCase();
@@ -86,7 +96,7 @@ export function showNotice(text, isError = false) {
   const container = $('#toasts');
   if (!container) return;
   const t = document.createElement('div');
-  t.className = `toast ${isError ? 'toast-reincident' : ''}`;
+  t.className = `toast ${isError ? 'toast-error' : 'toast-info'}`;
   t.innerHTML = `<div><strong>${esc(text)}</strong></div>`;
   container.appendChild(t);
   setTimeout(() => t.remove(), 4500);

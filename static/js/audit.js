@@ -31,25 +31,25 @@ export async function loadAudit() {
     if (emptyEl) emptyEl.style.display = 'none';
 
     tbody.innerHTML = list.map((a) => {
-      let rolBadge = `<span style="font-weight:600;">${esc(a.rol)}</span>`;
+      let rolBadge = `<span class="role-tag">${esc(a.rol)}</span>`;
       if (a.rol === 'Administrador') {
-        rolBadge = '<span style="color:#38bdf8; font-weight:600;">Administrador</span>';
+        rolBadge = '<span class="role-tag admin">Administrador</span>';
       } else if (a.rol === 'Analista') {
-        rolBadge = '<span style="color:#c084fc; font-weight:600;">Analista</span>';
+        rolBadge = '<span class="role-tag analista">Analista</span>';
       } else if (a.rol === 'Operador') {
-        rolBadge = '<span style="color:#fbbf24; font-weight:600;">Operador</span>';
+        rolBadge = '<span class="role-tag operador">Operador</span>';
       }
 
       const lowerAct = (a.accion || '').toLowerCase();
       const isSession = lowerAct.includes('sesión') || lowerAct.includes('conexión') || lowerAct.includes('rol');
-      const accionBadge = `<span style="color:${isSession ? '#4ade80' : 'var(--text)'}; font-weight:600;">${esc(a.accion)}</span>`;
+      const accionBadge = `<span class="${isSession ? 'text-ok' : ''}" style="font-weight:600;">${esc(a.accion)}</span>`;
 
       return `<tr>
         <td style="white-space:nowrap; font-size:0.82rem; color:var(--muted);">${esc(fmt(a.created_at))}</td>
         <td style="white-space:nowrap;">${rolBadge}</td>
         <td style="white-space:nowrap;"><strong>${esc(a.usuario)}</strong></td>
         <td style="white-space:nowrap;">${accionBadge}</td>
-        <td style="font-size:0.84rem; color:#cbd5e1;">${esc(a.detalles || '-')}</td>
+        <td class="text-secondary" style="font-size:0.84rem;">${esc(a.detalles || '-')}</td>
       </tr>`;
     }).join('');
   } catch (err) {

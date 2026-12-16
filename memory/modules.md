@@ -37,7 +37,7 @@
 - **Depends on:** `data/settings.json`.
 - **Depended on by:** `app/main.py`, `app/cameras.py`.
 
-## `static/` (`index.html`, `app.js`, `style.css`)
-- **Purpose:** Web control panel for live monitoring, worker enrollment, attendance/records, camera setup, audit, and role-based workflows.
-- **Entry points:** `index.html`, `app.js` (`api()`, `connectWS()`, `show()`, `applyRole()`).
+## `static/` (`index.html`, `css/`, `js/`)
+- **Purpose:** Web control panel for live monitoring, worker enrollment, attendance/records, camera setup, audit, role-based workflows, and CVG ALCASA dark/light theming.
+- **Entry points:** `index.html`, `js/main.js`, `js/theme.js` (`initTheme()`, `toggleTheme()`), `css/base.css` (theme tokens).
 - **Depends on:** `app/main.py` REST & WebSocket endpoints.

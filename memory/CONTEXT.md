@@ -19,7 +19,7 @@ Monolito modular en Python: `run.py` levanta Uvicorn con FastAPI (`app/main.py`)
 - `app/engine.py` — `FaceEngine` (YuNet + SFace 128-d) y `UnknownTracker` (reincidencia en memoria).
 - `app/db.py` — Clase `Database` sobre SQLite (`data/vigilancia.db`) para personas, embeddings, asistencia, auditoría y peticiones.
 - `app/config.py` — Carga y guardado de configuración en `data/settings.json`.
-- `static/` — Panel web (`index.html`, `app.js`, `style.css`) con vistas por rol y modales.
+- `static/` — Panel web modular (`index.html`, `css/{base,components,monitor,views,modals,auth}.css`, `js/{main,theme,auth,cameras,persons,events,petitions,audit,settings,state,utils,api}.js`) con vistas por rol, modales y sistema dual de temas CVG ALCASA (oscuro por defecto / claro).
 
 ## Key dependencies
 
@@ -41,6 +41,8 @@ Monolito modular en Python: `run.py` levanta Uvicorn con FastAPI (`app/main.py`)
 
 ## Recent decisions
 
+- [2026-12-16] Pulido integral de UI/UX y layout del frontend (`static/`): corrección de escala `z-index` (modales/toasts sobre topbar), HUD de cámaras no-wrapping con tokens alto-contraste en modo claro, `max-height` por modo de cuadrícula, iconografía SVG unificada (sidebar, topbar, grid, buscador, fallbacks de avatar), simetría de topbar/logos (placa óptica para `cvg_logo.png`), botones/tablas/tabs unificados y responsividad `<=1200px/1100px/640px`.
+- [2026-12-16] Adoptada la paleta oficial CVG ALCASA de `NuevaIntranet` (`#367ec6`, `#236eb8`, `#054a91`, `#002285`, `#5b9bd5`, `#4f6b80`, `#c7d1da`, `#f5f7fa`) con sistema de temas dual (`data-theme="dark"` por defecto para monitoreo CCTV y `data-theme="light"` institucional), toggle 1-clic en topbar/auth/roles persistido en `localStorage` (`sentinel_theme`) y eliminación de colores hardcodeados en HTML/JS — ver `memory/decisions.md`.
 - [2026-11-23] Corregido el cooldown de desconocidos en `UnknownTracker` (`unknown_cooldown_min = 15` min por defecto, configurable desde Ajustes en `static/app.js` y `/api/settings`).
 - [2026-11-23] Inicialización de memoria del proyecto y generación del grafo de conocimiento (`graphify-out/`) excluyendo `data/snapshots/` y `data/faces/` — ver `memory/decisions.md`.
 

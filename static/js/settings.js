@@ -18,16 +18,16 @@ export async function loadSettings() {
     const order = ['known_cooldown_min', 'unknown_cooldown_min', 'det_threshold', 'rec_threshold', 'process_width', 'unknown_cooldown'];
     const keys = [...new Set([...order, ...Object.keys(s)])].filter((k) => k !== 'known_cooldown' && k in s);
 
-    form.innerHTML = keys.map((k) => {
+    form.innerHTML = `<div class="settings-grid">${keys.map((k) => {
       const v = s[k];
       const [label, step, min, max, helpText] = SETTING_META[k] || [k, 1, 0, 99999, ''];
-      const help = helpText ? `<small style="display:block; color:var(--muted); font-size:.74rem; margin-top:2px;">${esc(helpText)}</small>` : '';
-      return `<label style="display:block; margin-bottom:12px;">
-        <span style="font-weight:600; font-size:.85rem;">${esc(label)}</span>
-        <input type="number" step="${step}" min="${min}" max="${max}" id="set-${esc(k)}" data-key="${esc(k)}" value="${esc(v)}" style="width:100%; margin-top:4px;">
+      const help = helpText ? `<small class="setting-help">${esc(helpText)}</small>` : '';
+      return `<label class="setting-item">
+        <span class="setting-label">${esc(label)}</span>
+        <input type="number" step="${step}" min="${min}" max="${max}" id="set-${esc(k)}" data-key="${esc(k)}" value="${esc(v)}">
         ${help}
       </label>`;
-    }).join('');
+    }).join('')}</div>`;
   } catch (err) {
     form.innerHTML = `<p class="msg err">${esc(err.message)}</p>`;
   }

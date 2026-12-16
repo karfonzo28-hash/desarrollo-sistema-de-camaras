@@ -7,6 +7,7 @@ import {
   esc,
   fmt,
   getPriorityBadge,
+  renderThumb,
   safeFileUrl,
 } from './utils.js';
 
@@ -17,7 +18,7 @@ export function evRow(e) {
   const loc = (e.camera_location !== undefined && e.camera_location !== null) ? e.camera_location : (cam?.location || '');
   const camBadge = getPriorityBadge(prio, loc);
   const recepLocBadge = (prio.toLowerCase() === 'recepcion' && loc)
-    ? `<small class="badge-cam-loc" style="font-size:.68rem;">📍 ${esc(loc)}</small>`
+    ? `<small class="badge-cam-loc">${esc(loc)}</small>`
     : '';
   const snapUrl = safeFileUrl('/snapshots', e.snapshot);
 
@@ -25,14 +26,14 @@ export function evRow(e) {
   let regHtml;
   if (isRecognized) {
     badgeHtml = `<span class="badge clickable" data-ev-action="view-worker" data-person-id="${esc(e.person_id)}" title="Clic para ver ficha detallada de ${esc(e.name)}">${esc(e.name)}</span>`;
-    regHtml = '<span class="badge-registered-ok" title="Trabajador registrado en nómina">✔ Registrado</span>';
+    regHtml = '<span class="badge-registered-ok" title="Trabajador registrado en nómina">Registrado</span>';
   } else if (state.currentRole === 'operador') {
     badgeHtml = e.is_reincident
-      ? `<span class="badge reincident" title="${esc(e.notes || 'Sujeto desconocido reincidente')}">Reincidente</span><br><small style="color:#fb923c; font-size:.72rem;">${esc(e.notes || '')}</small>`
+      ? `<span class="badge reincident" title="${esc(e.notes || 'Sujeto desconocido reincidente')}">Reincidente</span><br><small class="text-warning" style="font-size:.72rem;">${esc(e.notes || '')}</small>`
       : `<span class="badge ${e.is_unknown ? 'unknown' : ''}">${esc(e.name)}</span>`;
-    regHtml = `<button type="button" class="btn-review-unknown" data-ev-action="op-review" data-snapshot="${esc(e.snapshot || '')}" data-event-id="${esc(e.id)}" data-cam-name="${esc(e.camera_name || '')}" data-ts-str="${esc(fmt(e.ts))}" title="Solicitar revisión de este desconocido al Administrador">📬 Pedir Revisión</button>`;
+    regHtml = `<button type="button" class="btn-review-unknown" data-ev-action="op-review" data-snapshot="${esc(e.snapshot || '')}" data-event-id="${esc(e.id)}" data-cam-name="${esc(e.camera_name || '')}" data-ts-str="${esc(fmt(e.ts))}" title="Solicitar revisión de este desconocido al Administrador">Pedir Revisión</button>`;
   } else if (e.is_reincident) {
-    badgeHtml = `<span class="badge reincident" title="${esc(e.notes || 'Sujeto desconocido reincidente')}">Reincidente</span><br><small style="color:#fb923c; font-size:.72rem;">${esc(e.notes || '')}</small>`;
+    badgeHtml = `<span class="badge reincident" title="${esc(e.notes || 'Sujeto desconocido reincidente')}">Reincidente</span><br><small class="text-warning" style="font-size:.72rem;">${esc(e.notes || '')}</small>`;
     regHtml = `<button type="button" class="btn-enroll-unknown" data-ev-action="enroll" data-snapshot="${esc(e.snapshot || '')}" data-event-id="${esc(e.id)}" data-cam-name="${esc(e.camera_name || '')}" data-ts-str="${esc(fmt(e.ts))}" data-prio="${esc(prio)}" data-loc="${esc(loc)}" title="Registrar trabajador en el sistema">Registrar</button>`;
   } else {
     badgeHtml = `<span class="badge ${e.is_unknown ? 'unknown' : ''}">${esc(e.name)}</span>`;
@@ -44,7 +45,7 @@ export function evRow(e) {
   const shiftBadge = `<span class="badge-shift ${shiftCls}">${esc(shiftVal)}</span>`;
 
   return `<tr>
-    <td><a href="${snapUrl}" target="_blank" rel="noopener"><img src="${snapUrl}" alt=""></a></td>
+    <td>${renderThumb(snapUrl, e.name || 'Captura', true)}</td>
     <td>${esc(fmt(e.ts))}</td>
     <td>${shiftBadge}</td>
     <td>${esc(e.camera_name)}</td>
@@ -106,11 +107,11 @@ export async function loadAttendance() {
 
       let statusBadge;
       if (isExit) {
-        statusBadge = '<span class="badge" style="background:rgba(56,189,248,.18); color:#38bdf8; border:1px solid rgba(56,189,248,.45); font-weight:600;">🚪 Ha salido del área de trabajo</span>';
+        statusBadge = '<span class="badge info">Salida confirmada</span>';
       } else if (isExt || (a.status || '').includes('extendido')) {
-        statusBadge = '<span class="badge" style="background:rgba(249,115,22,.22); color:#fb923c; border:1px solid rgba(249,115,22,.45); font-weight:600;">⚡ En planta (Turno extendido)</span>';
+        statusBadge = '<span class="badge warning">En planta · Extendido</span>';
       } else {
-        statusBadge = '<span class="badge" style="background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(74,222,128,.3); font-weight:600;">🟢 En planta</span>';
+        statusBadge = '<span class="badge"><span class="prio-dot baja"></span>En planta</span>';
       }
 
       const firstCam = state.cameras.find((c) => c.name === a.first_camera);
@@ -119,10 +120,10 @@ export async function loadAttendance() {
 
       return `<tr>
         <td>
-          <strong class="clickable" style="color:var(--ok); text-decoration:underline dotted;" data-att-worker="${esc(a.person_id)}" title="Ver detalles de ${esc(a.person_name)}">
+          <strong class="worker-link" data-att-worker="${esc(a.person_id)}" title="Ver detalles de ${esc(a.person_name)}">
             ${esc(a.person_name)}
           </strong>
-          ${a.cargo ? `<br><small style="color:var(--muted); font-size:.86rem;">${esc(a.cargo)}</small>` : ''}
+          ${a.cargo ? `<br><small style="color:var(--muted); font-size:.78rem;">${esc(a.cargo)}</small>` : ''}
         </td>
         <td>
           <small>Ficha: <strong>${esc(a.ficha || '-')}</strong></small><br>
@@ -135,21 +136,21 @@ export async function loadAttendance() {
         </td>
         <td>
           <strong style="color:var(--text);">${esc(a.first_time || '-')}</strong><br>
-          <small style="color:var(--muted); font-size:.72rem;">📍 ${esc(a.first_camera || 'Cámara')}</small>
-          ${firstCam ? `<div style="margin-top:2px;">${getPriorityBadge(firstCam.priority, firstCam.location)}</div>` : ''}
+          <small style="color:var(--muted); font-size:.74rem;">${esc(a.first_camera || 'Cámara')}</small>
+          ${firstCam ? `<div style="margin-top:3px;">${getPriorityBadge(firstCam.priority, firstCam.location)}</div>` : ''}
         </td>
         <td>
           <strong style="color:var(--text);">${esc(a.last_time || '-')}</strong><br>
-          <small style="color:var(--muted); font-size:.72rem;">📍 ${esc(a.last_camera || 'Cámara')}</small>
-          <div style="margin-top:2px;">${getPriorityBadge(lastPrio, lastCam?.location || '')}</div>
+          <small style="color:var(--muted); font-size:.74rem;">${esc(a.last_camera || 'Cámara')}</small>
+          <div style="margin-top:3px;">${getPriorityBadge(lastPrio, lastCam?.location || '')}</div>
         </td>
         <td>
           <span class="badge-shift ${shiftClass}">
-            ${isExt ? '⚡ ' : ''}${esc(a.shifts_summary || a.first_shift || 'Turno A')}
+            ${esc(a.shifts_summary || a.first_shift || 'Turno A')}
           </span>
         </td>
         <td>
-          <span style="font-weight:600; color:${isExt ? '#fb923c' : (isExit ? '#38bdf8' : 'var(--text)')};">${esc(durationStr)}</span>
+          <span class="${isExt ? 'text-warning' : (isExit ? 'text-info' : '')}" style="font-weight:600; white-space:nowrap;">${esc(durationStr)}</span>
         </td>
         <td>${statusBadge}</td>
       </tr>`;
@@ -162,23 +163,24 @@ export async function loadAttendance() {
 export function addFeed(e) {
   const feed = $('#live-feed');
   if (!feed) return;
+  feed.querySelector('.feed-empty')?.remove();
   const li = document.createElement('li');
   const isReincident = Boolean(e.is_reincident);
   li.className = `feed-item ${e.is_unknown ? 'unknown' : ''} ${isReincident ? 'reincident' : ''}`;
   const isRecognized = !e.is_unknown && e.person_id;
   let nameHtml;
   if (isRecognized) {
-    nameHtml = `<strong style="cursor:pointer; text-decoration:underline dotted; color:var(--ok);" data-feed-worker="${esc(e.person_id)}" title="Ver ficha del trabajador">${esc(e.name)}</strong>`;
+    nameHtml = `<strong class="worker-link" data-feed-worker="${esc(e.person_id)}" title="Ver ficha del trabajador">${esc(e.name)}</strong>`;
   } else if (isReincident) {
-    nameHtml = '<strong style="color:#fb923c;">🚨 Desconocido REINCIDENTE</strong>';
+    nameHtml = '<strong class="text-warning">Desconocido reincidente</strong>';
   } else {
     nameHtml = `<strong>${esc(e.name)}</strong>`;
   }
   const subExtra = isReincident
-    ? `<br><small style="color:#fb923c; font-weight:600;">${esc(e.notes || 'Desconocido reincidente')}</small>`
+    ? `<small class="text-warning" style="font-weight:600;">${esc(e.notes || 'Desconocido reincidente')}</small>`
     : '';
   const snapUrl = safeFileUrl('/snapshots', e.snapshot);
-  li.innerHTML = `<img src="${snapUrl}" alt=""><div>${nameHtml}
+  li.innerHTML = `${renderThumb(snapUrl, e.name || 'Captura')}<div>${nameHtml}
     <small>${esc(e.camera_name)} · ${esc(new Date(e.ts * 1000).toLocaleTimeString('es'))}</small>${subExtra}</div>`;
   feed.prepend(li);
   while (feed.children.length > 40) feed.lastChild.remove();
@@ -188,11 +190,11 @@ export function alertUnknown(e) {
   const isReinc = Boolean(e.is_reincident);
   beep(isReinc);
   const t = document.createElement('div');
-  t.className = `toast ${isReinc ? 'toast-reincident' : ''}`;
-  const title = isReinc ? '🚨 REINCIDENCIA: Desconocido visto de nuevo' : '⚠ Persona desconocida';
-  const notesText = e.notes ? `<small style="color:#fdba74; display:block; font-weight:600; margin-top:2px;">${esc(e.notes)}</small>` : '';
+  t.className = `toast ${isReinc ? 'toast-reincident' : 'toast-alert'}`;
+  const title = isReinc ? 'Reincidencia: desconocido detectado' : 'Persona desconocida';
+  const notesText = e.notes ? `<small class="toast-note">${esc(e.notes)}</small>` : '';
   const snapUrl = safeFileUrl('/snapshots', e.snapshot);
-  t.innerHTML = `<img src="${snapUrl}" alt=""><div><strong>${title}</strong>
+  t.innerHTML = `${renderThumb(snapUrl, 'Alerta')}<div><strong>${title}</strong>
     <br><small>${esc(e.camera_name)} · ${esc(new Date(e.ts * 1000).toLocaleTimeString('es'))}</small>${notesText}</div>`;
   $('#toasts')?.appendChild(t);
   setTimeout(() => t.remove(), isReinc ? 10000 : 6000);

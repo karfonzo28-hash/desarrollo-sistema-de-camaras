@@ -8,6 +8,7 @@ import {
   fmt,
   getPriorityBadge,
   lockBodyScroll,
+  renderThumb,
   safeFileUrl,
   showNotice,
 } from './utils.js';
@@ -44,7 +45,7 @@ export function renderGrid() {
   grid.className = `cam-grid grid-${state.gridMode}`;
 
   const countBadge = $('#grid-cam-count');
-  if (countBadge) countBadge.textContent = `${active.length} activa${active.length === 1 ? '' : 's'}`;
+  if (countBadge) countBadge.textContent = `${active.length} ${active.length === 1 ? 'cámara activa' : 'cámaras activas'}`;
 
   $$('.grid-btn').forEach((b) => b.classList.toggle('active', b.dataset.grid === state.gridMode));
 
@@ -86,21 +87,26 @@ export function renderGrid() {
     const badgeText = prio === 'recepcion'
       ? 'RECEPCIÓN'
       : ((c.location && c.location.trim()) ? esc(c.location.trim()).toUpperCase() : cfg.colorName.toUpperCase());
-    nameEl.innerHTML = `<span class="cam-ch-pill">CH ${idx + 1}</span> <span class="badge-priority ${esc(prio)}">${badgeText}</span> ${esc(c.name)} ${hasAI ? '' : '<span class="cam-rec-badge inactive" style="font-size:.65rem;" title="Reconocimiento facial desactivado">Sin IA</span>'}`;
+    nameEl.innerHTML = `<span class="cam-ch-pill">CH${idx + 1}</span><span class="badge-priority ${esc(prio)}">${badgeText}</span><span class="cam-title-text" title="${esc(c.name)}">${esc(c.name)}</span>${hasAI ? '' : '<span class="cam-rec-badge inactive" title="Reconocimiento facial desactivado">Sin IA</span>'}`;
 
     const liveEl = card.querySelector('.live');
-    const isOnline = c.status === 'en línea';
+    const isOnline = c.status === 'en línea' || (c.status === undefined && Boolean(c.online));
+    const fpsNum = Number(c.fps ?? 0);
+    const fpsText = Number.isFinite(fpsNum) ? fpsNum.toFixed(1) : '0.0';
+    const faceCount = Array.isArray(c.faces) ? c.faces.length : Number(c.faces || 0);
+    const statusText = isOnline ? 'EN LÍNEA' : String(c.status || 'OFFLINE').toUpperCase();
     liveEl.className = isOnline ? 'live' : 'live warning';
-    liveEl.textContent = `${String(c.status || '').toUpperCase()} · ${c.fps} FPS · ${(c.faces || []).length} rostro(s)`;
+    liveEl.title = `${statusText} · ${fpsText} FPS · ${faceCount} rostro(s)`;
+    liveEl.textContent = isOnline ? `${fpsText} FPS · ${faceCount}` : statusText;
   });
 
   if (state.gridMode === '2x2' && active.length > 0 && active.length < 4) {
     for (let i = active.length + 1; i <= 4; i++) {
       const ph = document.createElement('div');
       ph.className = 'cam-card cam-placeholder';
-      ph.innerHTML = `<div class="ph-icon">📹</div>
-        <div class="ph-title">CANAL ${i} · DISPONIBLE</div>
-        <div class="ph-sub">+ Clic para agregar cámara</div>`;
+      ph.innerHTML = `<div class="ph-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 10l4.55-2.27A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.89L15 14"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></div>
+        <div class="ph-title">Canal ${i} disponible</div>
+        <div class="ph-sub">Clic para agregar cámara</div>`;
       ph.addEventListener('click', () => hooks.show('cameras'));
       grid.appendChild(ph);
     }
@@ -111,11 +117,11 @@ export function renderCamSelect() {
   const sel = $('#p-cam');
   if (!sel) return;
   const prev = sel.value;
-  sel.innerHTML = state.cameras
-    .filter((c) => c.enabled)
-    .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
-    .join('');
-  if (prev) sel.value = prev;
+  const active = state.cameras.filter((c) => c.enabled);
+  sel.innerHTML = active.length
+    ? active.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')
+    : '<option value="" disabled selected>Sin cámaras activas</option>';
+  if (prev && active.some((c) => String(c.id) === String(prev))) sel.value = prev;
 }
 
 export function renderCamList() {
@@ -170,10 +176,10 @@ export function renderCamList() {
             <label>Identificación por color
               <select id="edit-cam-prio-${c.id}">
                 <option value="recepcion" ${prio === 'recepcion' ? 'selected' : ''}>Recepción (Central Entrada/Salida)</option>
-                <option value="baja" ${prio === 'baja' ? 'selected' : ''}>🟢 Verde</option>
-                <option value="media" ${prio === 'media' ? 'selected' : ''}>🟡 Amarillo</option>
-                <option value="alta" ${prio === 'alta' ? 'selected' : ''}>🟠 Naranja</option>
-                <option value="critica" ${prio === 'critica' ? 'selected' : ''}>🔴 Rojo</option>
+                <option value="baja" ${prio === 'baja' ? 'selected' : ''}>Verde</option>
+                <option value="media" ${prio === 'media' ? 'selected' : ''}>Amarillo</option>
+                <option value="alta" ${prio === 'alta' ? 'selected' : ''}>Naranja</option>
+                <option value="critica" ${prio === 'critica' ? 'selected' : ''}>Rojo</option>
               </select>
             </label>
             <label>Ubicación / Instalación (Referencia)
@@ -187,23 +193,28 @@ export function renderCamList() {
         </div>
       </li>`;
     }
+    const isOnline = c.status === 'en línea' || (c.status === undefined && Boolean(c.online));
+    const statusLabel = c.status || (isOnline ? 'en línea' : 'sin señal');
+    const fpsLabel = Number(c.fps ?? 0).toFixed(1);
     return `
-      <li><span class="dot ${c.status === 'en línea' ? 'on' : ''}"></span>
+      <li><span class="dot ${isOnline ? 'on' : ''}"></span>
         <div class="grow">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px;">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:3px;">
             <strong>${esc(c.name)}</strong>
             ${getPriorityBadge(c.priority, c.location)}
             <button type="button" class="cam-rec-badge ${hasAI ? 'active' : 'inactive'}" data-cam-action="toggle-rec" data-id="${c.id}" title="${hasAI ? 'Reconocimiento Facial ACTIVO. Clic para desactivar' : 'Solo Video (Sin IA). Clic para activar Reconocimiento Facial'}">
               ${hasAI ? 'Reconocimiento' : 'Solo Video'}
             </button>
-            ${(prio === 'recepcion' && c.location) ? `<span class="badge-cam-loc" title="Ubicación de instalación">📍 ${esc(c.location)}</span>` : ''}
+            ${(prio === 'recepcion' && c.location) ? `<span class="badge-cam-loc" title="Ubicación de instalación">${esc(c.location)}</span>` : ''}
           </div>
-          <code>${esc(c.source)}</code><br><small>${esc(c.status)} · ${esc(c.fps)} FPS</small>
+          <code>${esc(c.source)}</code><br><small style="color:var(--muted);">${esc(statusLabel)} · ${fpsLabel} FPS</small>
         </div>
-        <button type="button" class="btn sm" data-cam-action="activity" data-id="${c.id}" title="Ver registro de actividad independiente de esta cámara">Actividad</button>
-        <button type="button" class="btn sm" data-cam-action="edit" data-id="${c.id}">Editar</button>
-        <button type="button" class="btn sm" data-cam-action="toggle" data-id="${c.id}">${c.enabled ? 'Pausar' : 'Activar'}</button>
-        <button type="button" class="btn sm danger" data-cam-action="delete" data-id="${c.id}">Eliminar</button>
+        <div class="cam-item-actions">
+          <button type="button" class="btn sm" data-cam-action="activity" data-id="${c.id}" title="Ver registro de actividad independiente de esta cámara">Actividad</button>
+          <button type="button" class="btn sm" data-cam-action="edit" data-id="${c.id}">Editar</button>
+          <button type="button" class="btn sm" data-cam-action="toggle" data-id="${c.id}">${c.enabled ? 'Pausar' : 'Activar'}</button>
+          <button type="button" class="btn sm danger" data-cam-action="delete" data-id="${c.id}">Eliminar</button>
+        </div>
       </li>`;
   }).join('');
 }
@@ -287,7 +298,7 @@ export async function viewCameraActivity(cid) {
   const locBadge = $('#ca-location-badge');
   if (locBadge) {
     if (prio === 'recepcion' && cam.location) {
-      locBadge.textContent = `📍 ${cam.location}`;
+      locBadge.textContent = cam.location;
       locBadge.style.display = 'inline-flex';
     } else {
       locBadge.style.display = 'none';
@@ -325,11 +336,16 @@ export function buildCameraActivityRow(e) {
   const badgeHtml = isRecognized
     ? `<span class="badge clickable" data-action="view-worker" data-person-id="${esc(e.person_id)}" title="Ver ficha del trabajador">${esc(e.name)}</span>`
     : `<span class="badge ${e.is_unknown ? 'unknown' : ''}">${esc(e.name)}</span>`;
-  const regHtml = isRecognized
-    ? '<span class="badge-registered-ok" title="Trabajador registrado en nómina">✔ Registrado</span>'
-    : `<button type="button" class="btn-enroll-unknown" data-action="enroll-unknown" data-snapshot="${esc(e.snapshot || '')}" data-event-id="${esc(e.id)}" data-cam-name="${esc(e.camera_name || '')}" data-ts-str="${esc(fmt(e.ts))}" title="Registrar trabajador en nómina">Registrar</button>`;
+  let regHtml;
+  if (isRecognized) {
+    regHtml = '<span class="badge-registered-ok" title="Trabajador registrado en nómina">Registrado</span>';
+  } else if (state.currentRole === 'operador') {
+    regHtml = '<span class="text-secondary" style="font-size:.78rem;">Sin registrar</span>';
+  } else {
+    regHtml = `<button type="button" class="btn-enroll-unknown" data-action="enroll-unknown" data-snapshot="${esc(e.snapshot || '')}" data-event-id="${esc(e.id)}" data-cam-name="${esc(e.camera_name || '')}" data-ts-str="${esc(fmt(e.ts))}" title="Registrar trabajador en nómina">Registrar</button>`;
+  }
   return `<tr>
-    <td><a href="${snapUrl}" target="_blank" rel="noopener"><img src="${snapUrl}" alt=""></a></td>
+    <td>${renderThumb(snapUrl, e.name || 'Captura', true)}</td>
     <td>${esc(fmt(e.ts))}</td>
     <td>${badgeHtml}</td>
     <td>${regHtml}</td>
@@ -514,6 +530,7 @@ export function initCameras() {
 
   $('#ca-filter-unknown')?.addEventListener('change', loadCameraActivityEvents);
   $('#btn-ca-close')?.addEventListener('click', closeCameraActivityModal);
+  $('#btn-ca-x')?.addEventListener('click', closeCameraActivityModal);
   $('#cam-activity-modal')?.addEventListener('click', (e) => {
     if (e.target.id === 'cam-activity-modal') closeCameraActivityModal();
   });

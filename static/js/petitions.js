@@ -100,7 +100,7 @@ export async function loadPetitions() {
       try { d = JSON.parse(p.detalles_json); } catch {}
 
       if (p.tipo === 'modificar_trabajador') {
-        tipoBadge = '<span class="badge" style="background:rgba(56,189,248,.15); color:#38bdf8; border:1px solid rgba(56,189,248,.3);">✏️ Modificación</span>';
+        tipoBadge = '<span class="badge info">Modificación</span>';
         const changes = [];
         if (d.name) changes.push(`Nombre: <b>${esc(d.name)}</b>`);
         if (d.ficha) changes.push(`Ficha: ${esc(d.ficha)}`);
@@ -110,16 +110,16 @@ export async function loadPetitions() {
         if (d.turno) changes.push(`Turno: ${esc(d.turno)}`);
         detHtml = `<div style="font-size:0.8rem; line-height:1.4;">${changes.join(' · ')}</div>`;
       } else if (p.tipo === 'eliminar_trabajador') {
-        tipoBadge = '<span class="badge" style="background:rgba(239,68,68,.15); color:#f87171; border:1px solid rgba(239,68,68,.3);">🗑️ Eliminación</span>';
-        detHtml = '<span style="color:var(--danger); font-size:0.8rem; font-weight:600;">Solicitud de desincorporación y borrado</span>';
+        tipoBadge = '<span class="badge danger">Eliminación</span>';
+        detHtml = '<span class="text-danger" style="font-size:0.8rem; font-weight:600;">Solicitud de desincorporación y borrado</span>';
       } else if (p.tipo === 'revisar_desconocido') {
-        tipoBadge = '<span class="badge" style="background:rgba(245,158,11,.15); color:#fbbf24; border:1px solid rgba(245,158,11,.3);">🔍 Revisión Desconocido</span>';
+        tipoBadge = '<span class="badge amber">Revisión desconocido</span>';
         const snapUrl = safeFileUrl('/snapshots', d.snapshot);
         const imgEl = d.snapshot
           ? `<a href="${snapUrl}" target="_blank" rel="noopener" title="Ver captura"><img src="${snapUrl}" style="width:38px; height:38px; border-radius:6px; object-fit:cover; vertical-align:middle; margin-right:8px; border:1px solid var(--border);"></a>`
           : '';
         personHtml = `<div style="display:flex; align-items:center;">${imgEl}<div><strong>Desconocido</strong><br><small style="color:var(--muted);">${esc(d.camera_name || '')}</small></div></div>`;
-        detHtml = `<div style="font-size:0.8rem; line-height:1.4;">Cámara: <b>${esc(d.camera_name || '-')}</b><br>Hora: <span style="color:#38bdf8;">${esc(d.time_str || '-')}</span></div>`;
+        detHtml = `<div style="font-size:0.8rem; line-height:1.4;">Cámara: <b>${esc(d.camera_name || '-')}</b><br>Hora: <span class="text-info">${esc(d.time_str || '-')}</span></div>`;
       }
 
       const safeEstado = esc(p.estado);
@@ -130,15 +130,15 @@ export async function loadPetitions() {
         if (p.tipo === 'revisar_desconocido') {
           actionHtml = `
             <div class="action-btn-group">
-              <button type="button" class="btn-req-action btn-req-approve" data-pet-action="approve" data-id="${p.id}" title="Marcar como revisado">✔ Atendido</button>
-              <button type="button" class="btn-req-action btn-req-enroll" data-pet-action="enroll" data-id="${p.id}" title="Registrar trabajador en nómina">➕ Registrar</button>
-              <button type="button" class="btn-req-action btn-req-reject" data-pet-action="reject" data-id="${p.id}" title="Descartar solicitud">✕ Descartar</button>
+              <button type="button" class="btn-req-action btn-req-approve" data-pet-action="approve" data-id="${p.id}" title="Marcar como revisado">Atendido</button>
+              <button type="button" class="btn-req-action btn-req-enroll" data-pet-action="enroll" data-id="${p.id}" title="Registrar trabajador en nómina">Registrar</button>
+              <button type="button" class="btn-req-action btn-req-reject" data-pet-action="reject" data-id="${p.id}" title="Descartar solicitud">Descartar</button>
             </div>`;
         } else {
           actionHtml = `
             <div class="action-btn-group">
-              <button type="button" class="btn-req-action btn-req-approve" data-pet-action="approve" data-id="${p.id}">✔ Aprobar</button>
-              <button type="button" class="btn-req-action btn-req-reject" data-pet-action="reject" data-id="${p.id}">✕ Rechazar</button>
+              <button type="button" class="btn-req-action btn-req-approve" data-pet-action="approve" data-id="${p.id}">Aprobar</button>
+              <button type="button" class="btn-req-action btn-req-reject" data-pet-action="reject" data-id="${p.id}">Rechazar</button>
             </div>`;
         }
       } else if (p.respondido_por) {
@@ -149,8 +149,8 @@ export async function loadPetitions() {
 
       const isOp = String(p.solicitante || '').startsWith('Operador');
       const solicitanteBadge = isOp
-        ? `<span class="badge" style="background:rgba(245,158,11,.15); color:#fbbf24; border:1px solid rgba(245,158,11,.3);">👁️ ${esc(p.solicitante)}</span>`
-        : `<span class="badge">${esc(p.solicitante)}</span>`;
+        ? `<span class="badge amber">${esc(p.solicitante)}</span>`
+        : `<span class="badge info">${esc(p.solicitante)}</span>`;
 
       return `<tr>
         <td style="white-space:nowrap; font-size:0.8rem;">${esc(fmt(p.created_at))}</td>
@@ -158,7 +158,7 @@ export async function loadPetitions() {
         <td>${tipoBadge}</td>
         <td>${personHtml}</td>
         <td>${detHtml}</td>
-        <td style="max-width:220px; font-size:0.8rem; color:#cbd5e1;">${esc(p.motivo || 'Sin justificación')}</td>
+        <td class="text-secondary" style="max-width:220px; font-size:0.8rem;">${esc(p.motivo || 'Sin justificación')}</td>
         <td>${statusPill}</td>
         <td style="text-align:right;">${actionHtml}</td>
       </tr>`;

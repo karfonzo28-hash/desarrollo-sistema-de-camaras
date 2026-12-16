@@ -42,6 +42,7 @@ import {
 } from './petitions.js';
 import { initSettings, loadSettings } from './settings.js';
 import { ROLES, TITLES, hooks, state } from './state.js';
+import { initTheme } from './theme.js';
 import { $, $$ } from './utils.js';
 
 function show(view) {
@@ -209,6 +210,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+initTheme();
 initGridControls();
 initCameras();
 initPersons();

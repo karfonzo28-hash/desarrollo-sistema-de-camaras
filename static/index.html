@@ -1,49 +1,72 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vigilancia Facial · Centro de Monitoreo</title>
-  <meta name="description" content="Panel de monitoreo con reconocimiento facial en tiempo real para cámaras IP.">
-  <link rel="stylesheet" href="/static/css/base.css?v=1">
-  <link rel="stylesheet" href="/static/css/components.css?v=1">
-  <link rel="stylesheet" href="/static/css/monitor.css?v=1">
-  <link rel="stylesheet" href="/static/css/views.css?v=1">
-  <link rel="stylesheet" href="/static/css/modals.css?v=1">
-  <link rel="stylesheet" href="/static/css/auth.css?v=1">
+  <title>Sentinel · CVG ALCASA · Centro de Monitoreo</title>
+  <meta name="description" content="Panel de monitoreo con reconocimiento facial en tiempo real para cámaras IP · CVG ALCASA.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23236eb8'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ffffff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('sentinel_theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/base.css?v=3">
+  <link rel="stylesheet" href="/static/css/components.css?v=3">
+  <link rel="stylesheet" href="/static/css/monitor.css?v=3">
+  <link rel="stylesheet" href="/static/css/views.css?v=3">
+  <link rel="stylesheet" href="/static/css/modals.css?v=3">
+  <link rel="stylesheet" href="/static/css/auth.css?v=3">
 </head>
 
 <body class="auth-locked">
   <!-- PANTALLA DE ACCESO AL SISTEMA (SIN SESIÓN ACTIVA) -->
   <div id="auth-gate" class="auth-gate">
+    <button type="button" class="btn-theme-toggle auth-theme-toggle" data-theme-toggle
+      title="Cambiar a modo claro" aria-label="Cambiar a modo claro" aria-pressed="false">
+      <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
     <div class="auth-gate-card panel">
       <div class="auth-gate-logos">
-        <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo">
+        <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
         <span class="logo-divider"></span>
         <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
       </div>
       <div class="auth-gate-brand">
-        <div class="brand-logo"><span></span></div>
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
         <div>
           <h2>Sentinel</h2>
+          <small>CVG ALCASA · CCTV</small>
         </div>
       </div>
-      <p class="hint auth-gate-hint">Ingrese su nombre de usuario y contraseña para entrar al sistema.</p>
+      <p class="hint auth-gate-hint">Ingrese su nombre de usuario y contraseña para acceder al centro de monitoreo.</p>
 
       <label>Nombre de usuario
-        <input type="text" id="gate-username" style="width: 100%; margin-top: 4px;" autocomplete="username">
+        <input type="text" id="gate-username" placeholder="Ej. admin" autocomplete="username">
       </label>
 
-      <label style="margin-top: 12px;">Contraseña
-        <input type="password" id="gate-password" placeholder="Ingrese su contraseña"
-          style="width: 100%; margin-top: 4px;" autocomplete="current-password">
+      <label>Contraseña
+        <input type="password" id="gate-password" placeholder="Ingrese su contraseña" autocomplete="current-password">
       </label>
 
-      <div class="msg" id="gate-msg" style="margin-top: 10px;"></div>
+      <div class="msg" id="gate-msg"></div>
 
-      <button class="btn primary" id="btn-gate-submit" type="button" style="width: 100%; margin-top: 16px;">Ingresar al
-        sistema</button>
+      <button class="btn primary block" id="btn-gate-submit" type="button" style="margin-top: 10px;">Ingresar al sistema</button>
     </div>
   </div>
 
@@ -52,22 +75,34 @@
     <div class="roles-screen-inner">
       <header class="roles-screen-header panel">
         <div class="roles-screen-title">
-          <div class="header-logos" style="padding: 4px 10px;">
-            <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo" style="height:32px;">
-            <span class="logo-divider" style="height:24px;"></span>
-            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" style="height:32px;">
+          <div class="header-logos">
+            <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
+            <span class="logo-divider"></span>
+            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
           </div>
           <div>
-            <h2 style="margin: 0; font-size: 1.25rem;">Gestión de Roles y Usuarios</h2>
+            <h2 style="margin: 0; font-size: 1.2rem;">Gestión de Roles y Usuarios</h2>
             <small style="color: var(--muted);">Administración de accesos, credenciales y contactos · Sentinel</small>
           </div>
         </div>
-        <button type="button" class="btn" id="btn-roles-back">← Volver al panel principal</button>
+        <div class="roles-screen-actions">
+          <button type="button" class="btn-theme-toggle" data-theme-toggle
+            title="Cambiar a modo claro" aria-label="Cambiar a modo claro" aria-pressed="false">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button type="button" class="btn" id="btn-roles-back">← Volver al panel</button>
+        </div>
       </header>
 
       <div class="roles-screen-grid">
         <section class="panel roles-form-col">
-          <h3 id="ru-form-title" style="font-size: 1.02rem; margin: 0 0 14px;">Registrar nuevo usuario</h3>
+          <h3 id="ru-form-title" style="margin: 0 0 14px;">Registrar nuevo usuario</h3>
           <input type="hidden" id="ru-edit-id" value="">
           <div class="roles-row-2">
             <label>Nombre
@@ -92,10 +127,10 @@
               <input type="tel" id="ru-telefono" placeholder="Ej. 0414-0000000">
             </label>
             <label>Correo (opcional)
-              <input type="email" id="ru-correo" placeholder="correo@alcasa.com">
+              <input type="email" id="ru-correo" placeholder="correo@alcasa.com.ve">
             </label>
           </div>
-          <label>Contraseña (mín. 6 caracteres; admite letras, números y símbolos)
+          <label>Contraseña (mín. 6 caracteres)
             <input type="password" id="ru-password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
           </label>
           <div class="pw-strength-wrap">
@@ -105,18 +140,17 @@
             <small id="ru-strength-label" class="pw-strength-text">Seguridad: — (mínimo 6 caracteres)</small>
           </div>
           <label>Confirmar contraseña
-            <input type="password" id="ru-password-confirm" placeholder="Repita la contraseña"
-              autocomplete="new-password">
+            <input type="password" id="ru-password-confirm" placeholder="Repita la contraseña" autocomplete="new-password">
           </label>
-          <div class="msg" id="ru-msg" style="margin-top: 8px;"></div>
-          <div class="modal-actions" style="margin-top: 14px;">
+          <div class="msg" id="ru-msg"></div>
+          <div class="modal-actions">
             <button class="btn hidden" id="btn-ru-cancel-edit" type="button">Cancelar</button>
             <button class="btn primary" id="btn-ru-submit" type="button" style="flex: 1;">Registrar usuario</button>
           </div>
         </section>
 
         <section class="panel roles-list-col">
-          <h3 style="font-size: 1.02rem; margin: 0 0 14px;">Usuarios registrados</h3>
+          <h3 style="margin: 0 0 14px;">Usuarios registrados</h3>
           <div id="roles-users-list" class="roles-users-list">
             <p class="hint">Cargando…</p>
           </div>
@@ -127,18 +161,47 @@
 
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-logo"><span></span></div>
-      <div><strong>Sentinel</strong></div>
+      <div class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </div>
+      <div>
+        <strong>Sentinel</strong>
+        <small>CVG ALCASA · CCTV</small>
+      </div>
     </div>
-    <nav>
-      <button type="button" class="nav-btn active" data-view="monitor" id="nav-monitor">Monitoreo</button>
-      <button type="button" class="nav-btn" data-view="persons" id="nav-persons">Trabajador</button>
-      <button type="button" class="nav-btn" data-view="events" id="nav-events">Registros</button>
-      <button type="button" class="nav-btn" data-view="cameras" id="nav-cameras">Cámaras</button>
-      <button type="button" class="nav-btn" data-view="requests" id="nav-requests">Peticiones <span
-          id="badge-requests-count" class="badge-pending-count" style="display:none;">0</span></button>
-      <button type="button" class="nav-btn" data-view="audit" id="nav-audit">Auditoría</button>
-      <button type="button" class="nav-btn" data-view="settings" id="nav-settings">Ajustes</button>
+    <nav aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-view="monitor" id="nav-monitor" title="Monitoreo en vivo">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+        <span class="nav-label">Monitoreo</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="persons" id="nav-persons" title="Trabajadores">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        <span class="nav-label">Trabajadores</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="events" id="nav-events" title="Registros y asistencia">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg>
+        <span class="nav-label">Registros</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="cameras" id="nav-cameras" title="Cámaras IP">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l4.55-2.27A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.89L15 14"></path><rect x="3" y="6" width="12" height="12" rx="2"></rect></svg>
+        <span class="nav-label">Cámaras</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="requests" id="nav-requests" title="Peticiones y autorizaciones">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+        <span class="nav-label">Peticiones</span>
+        <span id="badge-requests-count" class="badge-pending-count" style="display:none;">0</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="audit" id="nav-audit" title="Auditoría y conexiones">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+        <span class="nav-label">Auditoría</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="settings" id="nav-settings" title="Ajustes del sistema">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span class="nav-label">Ajustes</span>
+      </button>
     </nav>
     <div class="sidebar-foot"><span class="dot" id="ws-dot"></span><span id="ws-label">Conectando…</span></div>
   </aside>
@@ -156,22 +219,39 @@
               </div>
             </div>
             <div class="user-role-controls">
+              <button type="button" class="btn-theme-toggle" id="btn-theme-toggle" data-theme-toggle
+                title="Cambiar a modo claro" aria-label="Cambiar a modo claro" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+                </svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+              </button>
               <div class="key-menu-wrap" id="key-menu-wrap">
-                <button type="button" class="btn-login-key" id="btn-open-login" title="Opciones de sesión"
-                  aria-haspopup="true" aria-expanded="false">🔑</button>
+                <button type="button" class="btn-login-key" id="btn-open-login" title="Opciones de sesión y roles"
+                  aria-label="Opciones de sesión y roles" aria-haspopup="true" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="7.5" cy="15.5" r="4.5"></circle>
+                    <path d="m21 2-9.6 9.6"></path>
+                    <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+                  </svg>
+                </button>
                 <div class="key-dropdown hidden" id="auth-key-menu" role="menu">
-                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Roles</button>
-                  <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar
-                    sesión</button>
-                  <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar
-                    sesión</button>
+                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Roles y usuarios</button>
+                  <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar sesión</button>
+                  <div class="key-dropdown-divider" role="separator"></div>
+                  <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar sesión</button>
                 </div>
               </div>
             </div>
           </div>
           <div class="header-logos">
-            <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"
-              title="Corporación Venezolana de Guayana (CVG)">
+            <span class="cvg-logo-wrap">
+              <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"
+                title="Corporación Venezolana de Guayana (CVG)">
+            </span>
             <span class="logo-divider"></span>
             <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" title="CVG ALCASA">
           </div>
@@ -196,39 +276,49 @@
               <span class="grid-title">Mosaico de Vigilancia</span>
               <span class="grid-badge" id="grid-cam-count">0 cámaras activas</span>
             </div>
-            <div class="grid-modes">
-              <button type="button" class="grid-btn active" data-grid="2x2" id="grid-btn-2x2"
-                title="Cuadrícula 2x2 (4 cámaras)">⊞ 2×2 (4)</button>
-              <button type="button" class="grid-btn" data-grid="1x1" id="grid-btn-1x1" title="1 Cámara (Enfocado)">🔲
-                1×1</button>
-              <button type="button" class="grid-btn" data-grid="3x3" id="grid-btn-3x3" title="Mosaico 3x3 (9 cámaras)">▦
-                3×3</button>
-              <button type="button" class="grid-btn" data-grid="auto" id="grid-btn-auto" title="Flujo automático">☷
-                Auto</button>
+            <div class="grid-modes" role="group" aria-label="Diseño de cuadrícula">
+              <button type="button" class="grid-btn active" data-grid="2x2" id="grid-btn-2x2" title="Cuadrícula 2×2 (4 cámaras)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1"></rect><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"></rect><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"></rect><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"></rect></svg>
+                2×2
+              </button>
+              <button type="button" class="grid-btn" data-grid="1x1" id="grid-btn-1x1" title="1 cámara (vista enfocada)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
+                1×1
+              </button>
+              <button type="button" class="grid-btn" data-grid="3x3" id="grid-btn-3x3" title="Mosaico 3×3 (9 cámaras)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx=".8"></rect><rect x="9.5" y="3" width="5" height="5" rx=".8"></rect><rect x="16" y="3" width="5" height="5" rx=".8"></rect><rect x="3" y="9.5" width="5" height="5" rx=".8"></rect><rect x="9.5" y="9.5" width="5" height="5" rx=".8"></rect><rect x="16" y="9.5" width="5" height="5" rx=".8"></rect><rect x="3" y="16" width="5" height="5" rx=".8"></rect><rect x="9.5" y="16" width="5" height="5" rx=".8"></rect><rect x="16" y="16" width="5" height="5" rx=".8"></rect></svg>
+                3×3
+              </button>
+              <button type="button" class="grid-btn" data-grid="auto" id="grid-btn-auto" title="Flujo automático">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                Auto
+              </button>
             </div>
           </div>
           <div class="cam-grid grid-2x2" id="cam-grid"></div>
         </div>
         <div class="panel feed">
           <h2>Actividad en vivo</h2>
-          <ul id="live-feed" class="feed-list"></ul>
+          <ul id="live-feed" class="feed-list">
+            <li class="feed-empty">Sin detecciones recientes</li>
+          </ul>
         </div>
       </div>
     </section>
 
-    <!-- PERSONAS -->
+    <!-- PERSONAS / TRABAJADORES -->
     <section class="view" id="view-persons">
       <div class="two-col">
         <div class="panel">
           <h2>Registro de trabajador</h2>
-          <label>Nombre y apellido<input id="p-name"></label>
+          <label>Nombre y apellido<input id="p-name" placeholder="Ej. Pedro Pérez"></label>
           <div class="worker-fields">
             <div class="field-grid">
-              <label>Ficha<input id="p-ficha"></label>
-              <label>Cédula<input id="p-cedula"></label>
-              <label class="span-2">Gerencia<input id="p-gerencia"></label>
-              <label>Departamento<input id="p-departamento"></label>
-              <label>Cargo<input id="p-cargo"></label>
+              <label>Ficha<input id="p-ficha" placeholder="Ej. 25946"></label>
+              <label>Cédula<input id="p-cedula" placeholder="Ej. 18456789"></label>
+              <label class="span-2">Gerencia<input id="p-gerencia" placeholder="Ej. Sistemas y Organización"></label>
+              <label>Departamento<input id="p-departamento" placeholder="Ej. Soporte Técnico"></label>
+              <label>Cargo<input id="p-cargo" placeholder="Ej. Especialista"></label>
               <label class="span-2">Turno Asignado
                 <select id="p-turno">
                   <option value="Turno A" selected>Turno A (07:00 AM - 03:00 PM)</option>
@@ -238,19 +328,19 @@
               </label>
             </div>
           </div>
-          <div class="tabs">
-            <button class="tab active" data-tab="cam" id="tab-cam">Desde cámara</button>
-            <button class="tab" data-tab="file" id="tab-file">Subir fotos</button>
+          <div class="tabs full">
+            <button type="button" class="tab active" data-tab="cam" id="tab-cam">Desde cámara</button>
+            <button type="button" class="tab" data-tab="file" id="tab-file">Subir fotos</button>
           </div>
           <div class="tab-body" id="tb-cam">
             <label>Cámara<select id="p-cam"></select></label>
             <div class="enroll-preview"><img id="enroll-img" alt="Vista previa"></div>
             <p class="hint">Mire a la cámara y gire levemente la cabeza durante la captura (≈3 s).</p>
-            <button class="btn primary" id="btn-capture">Capturar y registrar</button>
+            <button class="btn primary block" id="btn-capture" type="button">Capturar y registrar</button>
           </div>
           <div class="tab-body hidden" id="tb-file">
             <input type="file" id="p-files" accept="image/*" multiple>
-            <button class="btn primary" id="btn-upload">Subir y registrar</button>
+            <button class="btn primary block" id="btn-upload" type="button">Subir y registrar</button>
           </div>
           <div class="msg" id="p-msg"></div>
         </div>
@@ -264,51 +354,44 @@
     <!-- REGISTROS -->
     <section class="view" id="view-events">
       <div class="panel">
-        <div class="rec-tabs-row"
-          style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <div class="rec-tabs-row">
           <div class="tabs" style="margin: 0;">
-            <button type="button" class="tab active" data-evtab="attendance" id="tab-ev-att">Control de Asistencia y
-              Turnos</button>
+            <button type="button" class="tab active" data-evtab="attendance" id="tab-ev-att">Control de Asistencia y Turnos</button>
             <button type="button" class="tab" data-evtab="captures" id="tab-ev-cap">Historial de Capturas</button>
           </div>
-          <div id="ev-att-filters" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-            <label
-              style="margin: 0; font-size: .8rem; display: flex; flex-direction: row; align-items: center; gap: 6px;">
+          <div id="ev-att-filters" class="rec-filters-group">
+            <label class="inline-date-label">
               <span>Fecha:</span>
-              <input type="date" id="att-date-picker" style="padding: 4px 8px; font-size: .8rem;">
+              <input type="date" id="att-date-picker">
             </label>
-            <button class="btn sm" id="btn-refresh-att" type="button">🔄 Actualizar</button>
+            <button class="btn sm" id="btn-refresh-att" type="button">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></svg>
+              Actualizar
+            </button>
           </div>
-          <div id="ev-cap-filters" style="display: none; gap: 14px; align-items: center; flex-wrap: wrap;">
+          <div id="ev-cap-filters" class="rec-filters-group" style="display: none;">
             <label class="check"><input type="checkbox" id="ev-unknown"> Solo desconocidos</label>
-            <label class="check" style="color: #fb923c;"><input type="checkbox" id="ev-reincident"> Solo
-              reincidentes</label>
+            <label class="check check-reincident"><input type="checkbox" id="ev-reincident"> Solo reincidentes</label>
           </div>
         </div>
 
         <!-- Vista 1: Control de Asistencia y Turnos Dinámicos -->
         <div id="ev-body-att-wrap">
-          <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
-            <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-total" style="font-size: 1.1rem; font-weight: 700; color: #38bdf8;">0</span>
-              <small style="display: block; color: var(--muted); font-size: .72rem;">Trabajadores registrados
-                hoy</small>
+          <div class="att-stats-row">
+            <div class="att-stat-card">
+              <span id="st-att-total" class="att-stat-value info">0</span>
+              <small class="att-stat-label">Trabajadores registrados hoy</small>
             </div>
-            <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-extended" style="font-size: 1.1rem; font-weight: 700; color: #fbbf24;">0</span>
-              <small style="display: block; color: var(--muted); font-size: .72rem;">Extensiones de jornada (ej. A ➔
-                B)</small>
+            <div class="att-stat-card amber">
+              <span id="st-att-extended" class="att-stat-value amber">0</span>
+              <small class="att-stat-label">Extensiones de jornada (A → B)</small>
             </div>
-            <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-salidos" style="font-size: 1.1rem; font-weight: 700; color: #34d399;">0</span>
-              <small style="display: block; color: var(--muted); font-size: .72rem;">Salidas confirmadas
-                (Recepción)</small>
+            <div class="att-stat-card ok">
+              <span id="st-att-salidos" class="att-stat-value ok">0</span>
+              <small class="att-stat-label">Salidas confirmadas (Recepción)</small>
             </div>
           </div>
-          <div style="overflow-x: auto;">
+          <div class="table-wrap">
             <table class="table">
               <thead>
                 <tr>
@@ -328,18 +411,18 @@
         </div>
 
         <!-- Vista 2: Historial Individual de Capturas -->
-        <div id="ev-body-cap-wrap" style="display: none; overflow-x: auto;">
+        <div id="ev-body-cap-wrap" class="table-wrap" style="display: none;">
           <table class="table table-captures">
             <thead>
               <tr>
-                <th style="width: 70px; text-align: center;">Captura</th>
-                <th style="width: 145px;">Fecha / hora</th>
-                <th style="width: 95px;">Turno</th>
-                <th style="width: 16%;">Cámara</th>
-                <th style="width: 16%;">Identidad</th>
-                <th style="width: 22%;">Ubicación</th>
-                <th style="width: 125px; text-align: center;">Registro</th>
-                <th style="width: 85px; text-align: center;">Similitud</th>
+                <th>Captura</th>
+                <th>Fecha / hora</th>
+                <th>Turno</th>
+                <th>Cámara</th>
+                <th>Identidad</th>
+                <th>Ubicación</th>
+                <th>Registro</th>
+                <th>Similitud</th>
               </tr>
             </thead>
             <tbody id="ev-body"></tbody>
@@ -353,28 +436,27 @@
       <div class="two-col">
         <div class="panel">
           <h2>Agregar cámara</h2>
-          <label>Nombre<input id="c-name"></label>
-          <label>Fuente<input id="c-src"></label>
+          <label>Nombre<input id="c-name" placeholder="Ej. Portón Norte"></label>
+          <label>Fuente<input id="c-src" placeholder="0 · rtsp://usuario:clave@IP:554/stream"></label>
           <div class="field-grid">
             <label>Identificación por color
               <select id="c-priority">
                 <option value="recepcion">Recepción (Central Entrada/Salida)</option>
-                <option value="baja">🟢 Verde</option>
-                <option value="media" selected>🟡 Amarillo</option>
-                <option value="alta">🟠 Naranja</option>
-                <option value="critica">🔴 Rojo</option>
+                <option value="baja">Verde</option>
+                <option value="media" selected>Amarillo</option>
+                <option value="alta">Naranja</option>
+                <option value="critica">Rojo</option>
               </select>
             </label>
             <label>Ubicación / Referencia
-              <input type="text" id="c-location">
+              <input type="text" id="c-location" placeholder="Ej. Nave B, Planta">
             </label>
           </div>
-          <p class="hint">Use <code>0</code> para la webcam de la laptop, o una URL RTSP/HTTP de la cámara IP.</p>
-          <button class="btn primary" id="btn-add-cam">Agregar</button>
+          <p class="hint">Use <code>0</code> para la webcam local, o una URL RTSP/HTTP de la cámara IP.</p>
+          <button class="btn primary block" id="btn-add-cam" type="button">Agregar cámara</button>
         </div>
         <div class="panel">
-          <div class="row-between"
-            style="align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div class="rec-tabs-row">
             <div class="tabs" style="margin: 0;">
               <button type="button" class="tab active" id="tab-cam-list">Cámaras configuradas</button>
               <button type="button" class="tab" id="tab-cam-discover">Detectar en red</button>
@@ -383,51 +465,47 @@
           </div>
 
           <div id="cam-panel-list">
-            <!-- Buscador y Filtro Rápido por Color / Área -->
             <div class="cam-filter-bar">
               <div class="cam-search-wrap">
-                <span class="cam-search-icon"></span>
-                <input type="text" id="cam-search-input" placeholder="Buscar cámara por nombre, IP o fuente..."
-                  autocomplete="off">
-                <button type="button" id="cam-search-clear" class="btn-clear-search" title="Limpiar búsqueda"
-                  style="display: none;">✕</button>
+                <span class="cam-search-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                </span>
+                <input type="text" id="cam-search-input" placeholder="Buscar cámara por nombre, IP o fuente..." autocomplete="off">
+                <button type="button" id="cam-search-clear" class="btn-clear-search" title="Limpiar búsqueda" style="display: none;">✕</button>
               </div>
               <div class="cam-prio-filters">
-                <span class="cam-filter-label">Identificación por color:</span>
+                <span class="cam-filter-label">Identificación:</span>
                 <div class="prio-chip-group">
                   <button type="button" class="prio-chip active" data-prio="todas">Todas</button>
-                  <button type="button" class="prio-chip prio-recepcion" data-prio="recepcion">Recepción</button>
-                  <button type="button" class="prio-chip prio-baja" data-prio="baja">🟢 Verde</button>
-                  <button type="button" class="prio-chip prio-media" data-prio="media">🟡 Amarillo</button>
-                  <button type="button" class="prio-chip prio-alta" data-prio="alta">🟠 Naranja</button>
-                  <button type="button" class="prio-chip prio-critica" data-prio="critica">🔴 Rojo</button>
+                  <button type="button" class="prio-chip prio-recepcion" data-prio="recepcion"><span class="prio-dot recepcion"></span>Recepción</button>
+                  <button type="button" class="prio-chip prio-baja" data-prio="baja"><span class="prio-dot baja"></span>Verde</button>
+                  <button type="button" class="prio-chip prio-media" data-prio="media"><span class="prio-dot media"></span>Amarillo</button>
+                  <button type="button" class="prio-chip prio-alta" data-prio="alta"><span class="prio-dot alta"></span>Naranja</button>
+                  <button type="button" class="prio-chip prio-critica" data-prio="critica"><span class="prio-dot critica"></span>Rojo</button>
                 </div>
               </div>
             </div>
 
             <ul class="cam-list" id="cam-list"></ul>
             <div id="cam-empty-filter" class="cam-empty-filter" style="display: none;">
-              <span>🔍 No se encontraron cámaras con los filtros aplicados.</span>
+              <span>No se encontraron cámaras con los filtros aplicados.</span>
             </div>
           </div>
 
           <div id="cam-panel-discover" style="display: none;">
-            <div class="row-between" style="align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+            <div class="row-between" style="flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
               <div>
-                <h2 style="margin: 0; font-size: 1rem;">Detección de cámaras IP en red (SADP / ONVIF)</h2>
-                <small class="hint" id="discover-status" style="margin: 2px 0 0;">Escanea la red local para detectar
-                  cámaras
-                  Hikvision (SADP), ONVIF y puertos RTSP sin herramientas externas.</small>
+                <h2 style="margin: 0; font-size: .98rem;">Detección de cámaras IP en red (SADP / ONVIF)</h2>
+                <small class="hint" id="discover-status" style="margin: 2px 0 0; display: block;">Escanea la red local para detectar cámaras Hikvision (SADP), ONVIF y puertos RTSP.</small>
               </div>
-              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <label
-                  style="display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.82rem; cursor: pointer;">
+              <div class="rec-filters-group">
+                <label class="check" style="font-size: .82rem;">
                   <input type="checkbox" id="chk-discover-subnet" checked> Escaneo de subred (RTSP/SDK)
                 </label>
                 <button type="button" class="btn primary sm" id="btn-discover-cams">Buscar cámaras en red</button>
               </div>
             </div>
-            <div class="table-wrap" style="overflow-x: auto;">
+            <div class="table-wrap">
               <table class="discover-table">
                 <thead>
                   <tr>
@@ -454,10 +532,13 @@
     <!-- AJUSTES -->
     <section class="view" id="view-settings">
       <div class="panel narrow">
-        <h2>Parámetros de reconocimiento</h2>
+        <h2>Parámetros de reconocimiento facial</h2>
+        <p class="hint">Ajuste los intervalos de espera y los umbrales de detección/similitud biométrica del motor YuNet + SFace.</p>
         <div id="settings-form"></div>
-        <button class="btn primary" id="btn-save-settings">Guardar</button>
-        <div class="msg" id="s-msg"></div>
+        <div class="settings-actions">
+          <button class="btn primary" id="btn-save-settings" type="button">Guardar parámetros</button>
+          <div class="msg" id="s-msg" style="margin: 0;"></div>
+        </div>
       </div>
     </section>
 
@@ -465,9 +546,7 @@
     <section class="view" id="view-requests">
       <div class="panel">
         <div class="requests-top-bar">
-          <div>
-            <h2>Bandeja de Peticiones y Autorizaciones</h2>
-          </div>
+          <h2>Bandeja de Peticiones y Autorizaciones</h2>
           <div class="requests-filter-tabs">
             <button type="button" class="req-filter-btn active" data-req-filter="todas">Todas</button>
             <button type="button" class="req-filter-btn" data-req-filter="pendiente">Pendientes</button>
@@ -489,12 +568,10 @@
                 <th style="text-align: right;">Acciones</th>
               </tr>
             </thead>
-            <tbody id="peticiones-tbody">
-              <!-- Cargadas dinámicamente -->
-            </tbody>
+            <tbody id="peticiones-tbody"></tbody>
           </table>
-          <div id="peticiones-empty" class="cam-empty-filter" style="display: none; padding: 30px;">
-            <span>📭 No hay peticiones registradas con este criterio.</span>
+          <div id="peticiones-empty" class="cam-empty-filter" style="display: none;">
+            <span>No hay peticiones registradas con este criterio.</span>
           </div>
         </div>
       </div>
@@ -504,13 +581,11 @@
     <section class="view" id="view-audit">
       <div class="panel">
         <div class="requests-top-bar">
-          <div>
-            <h2>Registro de Auditoría y Conexiones</h2>
-          </div>
-          <div style="display: flex; gap: 8px; align-items: center;">
-            <button type="button" class="btn sm" id="btn-audit-export" title="Descargar registros filtrados en CSV">
-              Exportar CSV</button>
-          </div>
+          <h2>Registro de Auditoría y Conexiones</h2>
+          <button type="button" class="btn sm" id="btn-audit-export" title="Descargar registros filtrados en CSV">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            Exportar CSV
+          </button>
         </div>
 
         <div class="audit-filters-bar">
@@ -527,8 +602,8 @@
             <select id="audit-role-filter">
               <option value="todos">Todos los roles</option>
               <option value="Administrador">Administrador</option>
-              <option value="Analista"> Analista</option>
-              <option value="Operador"> Operador</option>
+              <option value="Analista">Analista</option>
+              <option value="Operador">Operador</option>
             </select>
           </label>
           <label class="audit-filter-item audit-search-wrap">
@@ -536,7 +611,10 @@
             <input type="text" id="audit-search" placeholder="Buscar acción, usuario o detalle...">
           </label>
           <div class="audit-filter-actions">
-            <button type="button" class="btn primary-inline sm" id="btn-audit-search">🔍 Buscar</button>
+            <button type="button" class="btn primary sm" id="btn-audit-search">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              Buscar
+            </button>
             <button type="button" class="btn sm" id="btn-audit-clear">Limpiar</button>
           </div>
         </div>
@@ -552,12 +630,10 @@
                 <th>Detalles</th>
               </tr>
             </thead>
-            <tbody id="auditoria-tbody">
-              <!-- Cargada dinámicamente -->
-            </tbody>
+            <tbody id="auditoria-tbody"></tbody>
           </table>
-          <div id="auditoria-empty" class="cam-empty-filter" style="display: none; padding: 30px;">
-            <span>📭 No hay registros de auditoría para los filtros seleccionados.</span>
+          <div id="auditoria-empty" class="cam-empty-filter" style="display: none;">
+            <span>No hay registros de auditoría para los filtros seleccionados.</span>
           </div>
         </div>
       </div>
@@ -570,33 +646,34 @@
   <div class="modal-backdrop hidden" id="worker-detail-modal">
     <div class="modal panel worker-detail-card">
       <div class="worker-detail-header">
-        <div class="worker-avatar-wrap" id="wd-avatar-wrap">
-          <img id="wd-photo" src="" alt="Foto" class="worker-avatar">
-          <span id="wd-avatar-placeholder" class="worker-avatar-placeholder hidden"></span>
+        <div class="worker-detail-identity">
+          <div class="worker-avatar-wrap" id="wd-avatar-wrap">
+            <img id="wd-photo" alt="Foto del trabajador" class="worker-avatar hidden">
+            <span id="wd-avatar-placeholder" class="worker-avatar-placeholder" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>
+            </span>
+          </div>
+          <div class="worker-detail-main">
+            <span class="worker-tag">CVG ALCASA · TRABAJADOR</span>
+            <h2 id="wd-name" style="margin: 0 0 3px;">Nombre</h2>
+            <div id="wd-cargo-subtitle" class="worker-subtitle">-</div>
+          </div>
         </div>
-        <div class="worker-detail-main">
-          <span class="worker-tag">CVG ALCASA · TRABAJADOR</span>
-          <h2 id="wd-name" style="margin-bottom: 4px;">Nombre</h2>
-          <div id="wd-cargo-subtitle" class="worker-subtitle">-</div>
-        </div>
+        <button type="button" class="btn-close-modal" id="btn-wd-x" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
       <div class="worker-info-list">
-        <div class="info-item"><span class="info-label">Ficha</span><strong class="info-val" id="wd-ficha">-</strong>
-        </div>
-        <div class="info-item"><span class="info-label">Cédula</span><strong class="info-val" id="wd-cedula">-</strong>
-        </div>
-        <div class="info-item span-2"><span class="info-label">Gerencia</span><strong class="info-val"
-            id="wd-gerencia">-</strong></div>
-        <div class="info-item"><span class="info-label">Departamento</span><strong class="info-val"
-            id="wd-departamento">-</strong></div>
-        <div class="info-item"><span class="info-label">Cargo</span><strong class="info-val" id="wd-cargo">-</strong>
-        </div>
-        <div class="info-item span-2"><span class="info-label">Turno Asignado</span><strong class="info-val"
-            id="wd-turno">Turno A (07:00 AM - 03:00 PM)</strong></div>
+        <div class="info-item"><span class="info-label">Ficha</span><strong class="info-val" id="wd-ficha">-</strong></div>
+        <div class="info-item"><span class="info-label">Cédula</span><strong class="info-val" id="wd-cedula">-</strong></div>
+        <div class="info-item span-2"><span class="info-label">Gerencia</span><strong class="info-val" id="wd-gerencia">-</strong></div>
+        <div class="info-item"><span class="info-label">Departamento</span><strong class="info-val" id="wd-departamento">-</strong></div>
+        <div class="info-item"><span class="info-label">Cargo</span><strong class="info-val" id="wd-cargo">-</strong></div>
+        <div class="info-item span-2"><span class="info-label">Turno Asignado</span><strong class="info-val" id="wd-turno">Turno A (07:00 AM - 03:00 PM)</strong></div>
       </div>
       <div class="modal-actions">
-        <button class="btn sm" id="btn-wd-edit" type="button"> Modificar</button>
-        <button class="btn primary-inline" id="btn-wd-close" type="button">Cerrar</button>
+        <button class="btn sm" id="btn-wd-edit" type="button">Modificar</button>
+        <button class="btn primary sm" id="btn-wd-close" type="button">Cerrar</button>
       </div>
     </div>
   </div>
@@ -604,15 +681,20 @@
   <!-- MODAL: MODIFICAR TRABAJADOR -->
   <div class="modal-backdrop hidden" id="worker-modal">
     <div class="modal panel">
-      <h2>Modificar trabajador</h2>
+      <div class="modal-header">
+        <h2>Modificar trabajador</h2>
+        <button type="button" class="btn-close-modal" id="btn-w-x" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
       <input type="hidden" id="w-id">
-      <label>Nombre y apellido<input id="w-name"></label>
+      <label>Nombre y apellido<input id="w-name" placeholder="Ej. Pedro Pérez"></label>
       <div class="field-grid">
-        <label>Ficha<input id="w-ficha"></label>
-        <label>Cédula<input id="w-cedula"></label>
-        <label class="span-2">Gerencia<input id="w-gerencia"></label>
-        <label>Departamento<input id="w-departamento"></label>
-        <label>Cargo<input id="w-cargo"></label>
+        <label>Ficha<input id="w-ficha" placeholder="Ej. 25946"></label>
+        <label>Cédula<input id="w-cedula" placeholder="Ej. 18456789"></label>
+        <label class="span-2">Gerencia<input id="w-gerencia" placeholder="Ej. Sistemas y Organización"></label>
+        <label>Departamento<input id="w-departamento" placeholder="Ej. Soporte Técnico"></label>
+        <label>Cargo<input id="w-cargo" placeholder="Ej. Especialista"></label>
         <label class="span-2">Turno Asignado
           <select id="w-turno">
             <option value="Turno A">Turno A (07:00 AM - 03:00 PM)</option>
@@ -624,27 +706,33 @@
       <div class="msg" id="w-msg"></div>
       <div class="modal-actions">
         <button class="btn" id="btn-w-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-w-save" type="button">Guardar cambios</button>
+        <button class="btn primary" id="btn-w-save" type="button">Guardar cambios</button>
       </div>
     </div>
   </div>
+
   <!-- MODAL: REGISTRO DE ACTIVIDADES POR CÁMARA -->
   <div class="modal-backdrop hidden" id="cam-activity-modal">
     <div class="modal panel cam-activity-card">
       <div class="cam-activity-header">
         <div>
           <span class="cam-act-tag">ACTIVIDAD EN TIEMPO REAL / HISTORIAL</span>
-          <h2 id="ca-cam-name" style="margin-bottom: 6px;">Cámara</h2>
+          <h2 id="ca-cam-name" style="margin: 0 0 6px;">Cámara</h2>
           <div class="cam-act-meta">
             <span id="ca-priority-badge" class="badge-priority media">Media</span>
-            <span id="ca-rec-badge" class="cam-rec-badge active">Reconocimiento Activo</span>
+            <button type="button" id="ca-rec-badge" class="cam-rec-badge active">Reconocimiento</button>
             <span id="ca-location-badge" class="badge-cam-loc" style="display:none;"></span>
             <span id="ca-status-badge" class="dot"></span>
-            <small id="ca-status-text" style="color:var(--muted); font-size: .8rem;"></small>
+            <small id="ca-status-text" style="color: var(--muted); font-size: .78rem;"></small>
           </div>
         </div>
-        <div class="cam-act-preview-wrap">
-          <img id="ca-preview-img" alt="Vista previa en vivo" src="">
+        <div class="cam-act-head-right">
+          <div class="cam-act-preview-wrap">
+            <img id="ca-preview-img" alt="Vista previa en vivo" style="display: none;">
+          </div>
+          <button type="button" class="btn-close-modal" id="btn-ca-x" title="Cerrar" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
         </div>
       </div>
       <div class="cam-act-toolbar">
@@ -665,8 +753,8 @@
           <tbody id="ca-table-body"></tbody>
         </table>
       </div>
-      <div class="modal-actions" style="margin-top: 14px;">
-        <button class="btn primary-inline" id="btn-ca-close" type="button">Cerrar</button>
+      <div class="modal-actions">
+        <button class="btn primary sm" id="btn-ca-close" type="button">Cerrar</button>
       </div>
     </div>
   </div>
@@ -674,53 +762,39 @@
   <!-- MODAL: REGISTRAR TRABAJADOR DESDE CAPTURA -->
   <div class="modal-backdrop hidden" id="enroll-unknown-modal">
     <div class="modal panel modal-enroll-compact">
-      <div
-        style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+      <div class="modal-header">
         <div>
-          <h2 style="margin: 0; font-size: 1.05rem;">Registrar trabajador</h2>
-          <small style="color: var(--muted); font-size: .72rem;">Inscripción formal a partir de captura no
-            reconocida</small>
+          <h2>Registrar trabajador</h2>
+          <small>Inscripción formal a partir de captura no reconocida</small>
         </div>
-        <button class="btn sm" id="btn-eu-close" type="button" title="Cerrar ventana"
-          style="padding: 2px 8px; font-size: .8rem;">✕</button>
+        <button class="btn-close-modal" id="btn-eu-close" type="button" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
 
-      <div class="eu-source-selector" style="margin-bottom: 14px;">
-        <div class="tabs" style="margin-bottom: 10px;">
+      <div class="eu-source-selector">
+        <div class="tabs full">
           <button type="button" class="tab active" id="tab-eu-snap">Captura de cámara</button>
           <button type="button" class="tab" id="tab-eu-file">Cargar foto (Carnet / Archivo)</button>
         </div>
 
-        <!-- Opción A: Captura tomada por la cámara -->
-        <div id="eu-panel-snap"
-          style="display: flex; gap: 14px; align-items: center; background: hsla(225 30% 10% / .6); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);">
-          <img id="eu-preview-img" src="" alt="Captura"
-            style="width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 2px solid var(--accent); flex-shrink: 0;">
+        <div id="eu-panel-snap" class="modal-subbox modal-media-row">
+          <img id="eu-preview-img" alt="Captura" class="modal-preview-img">
           <div style="min-width: 0;">
-            <strong style="color: var(--text); font-size: .88rem; display: block; margin-bottom: 2px;">Foto tomada por
-              la cámara</strong>
-            <small id="eu-meta-text"
-              style="color: var(--muted); display: block; font-size: .74rem; line-height: 1.4;">Cámara: -<br>Fecha:
-              -</small>
+            <strong style="color: var(--text); font-size: .86rem; display: block; margin-bottom: 2px;">Foto tomada por la cámara</strong>
+            <small id="eu-meta-text" style="color: var(--muted); display: block; font-size: .74rem; line-height: 1.45;">Cámara: -<br>Fecha: -</small>
           </div>
         </div>
 
-        <!-- Opción B: Subir foto nítida / carnet -->
-        <div id="eu-panel-file"
-          style="display: none; background: hsla(225 30% 10% / .6); padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--accent);">
-          <div style="display: flex; gap: 14px; align-items: center;">
-            <div id="eu-file-preview-wrap"
-              style="width: 72px; height: 72px; border-radius: 10px; border: 2px solid #a855f7; overflow: hidden; background: #000; flex-shrink: 0; display: none;">
-              <img id="eu-file-preview-img" src="" alt="Foto subida"
-                style="width: 100%; height: 100%; object-fit: cover;">
+        <div id="eu-panel-file" class="modal-subbox dashed" style="display: none;">
+          <div class="modal-media-row">
+            <div id="eu-file-preview-wrap" class="eu-file-preview-box">
+              <img id="eu-file-preview-img" alt="Foto subida" style="width: 100%; height: 100%; object-fit: cover;">
             </div>
             <div style="flex: 1; min-width: 0;">
-              <label style="margin: 0; font-size: .84rem; font-weight: 600; color: var(--text);">Cargar foto nítida
-                (Carnet o retrato):</label>
-              <input type="file" id="eu-photo-file" accept="image/*"
-                style="margin-top: 6px; font-size: .8rem; width: 100%;">
-              <small style="color: var(--muted); display: block; font-size: .73rem; margin-top: 4px;">Útil si la foto de
-                la cámara no es factible. Se usará para el reconocimiento facial.</small>
+              <label style="margin: 0; font-size: .82rem; font-weight: 600; color: var(--text);">Cargar foto nítida (Carnet o retrato):</label>
+              <input type="file" id="eu-photo-file" accept="image/*" style="margin: 6px 0 4px;">
+              <small style="color: var(--muted); display: block; font-size: .72rem;">Se usará para extraer el vector de reconocimiento facial.</small>
             </div>
           </div>
         </div>
@@ -729,26 +803,16 @@
       <input type="hidden" id="eu-snapshot">
       <input type="hidden" id="eu-event-id">
 
-      <label>Nombre y apellido <span style="color:var(--danger)">*</span>
+      <label>Nombre y apellido <span class="text-danger">*</span>
         <input id="eu-name" placeholder="Ej. Pedro Pérez" required>
       </label>
 
-      <div class="field-grid" style="margin-top: 8px;">
-        <label>Ficha
-          <input id="eu-ficha" placeholder="Ej. 25946">
-        </label>
-        <label>Cédula
-          <input id="eu-cedula" placeholder="Ej. 10998836">
-        </label>
-        <label class="span-2">Gerencia
-          <input id="eu-gerencia" placeholder="Ej. Sistemas y Organización">
-        </label>
-        <label>Departamento
-          <input id="eu-departamento" placeholder="Ej. Soporte Técnico">
-        </label>
-        <label>Cargo
-          <input id="eu-cargo" placeholder="Ej. Coordinador">
-        </label>
+      <div class="field-grid">
+        <label>Ficha<input id="eu-ficha" placeholder="Ej. 25946"></label>
+        <label>Cédula<input id="eu-cedula" placeholder="Ej. 10998836"></label>
+        <label class="span-2">Gerencia<input id="eu-gerencia" placeholder="Ej. Sistemas y Organización"></label>
+        <label>Departamento<input id="eu-departamento" placeholder="Ej. Soporte Técnico"></label>
+        <label>Cargo<input id="eu-cargo" placeholder="Ej. Coordinador"></label>
         <label class="span-2">Turno Asignado
           <select id="eu-turno">
             <option value="Turno A" selected>Turno A (07:00 AM - 03:00 PM)</option>
@@ -758,58 +822,53 @@
         </label>
       </div>
 
-      <div class="msg" id="eu-msg" style="margin-top: 10px;"></div>
+      <div class="msg" id="eu-msg"></div>
 
-      <div class="modal-actions" style="margin-top: 16px;">
+      <div class="modal-actions">
         <button class="btn" id="btn-eu-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-eu-save" type="button">✔ Registrar en nómina</button>
+        <button class="btn primary" id="btn-eu-save" type="button">Registrar en nómina</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: LOGIN / AUTENTICACIÓN -->
   <div class="modal-backdrop hidden" id="auth-login-modal">
-    <div class="modal panel" style="max-width: 360px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h2 style="font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>🔐</span> Autenticación de Usuario
-        </h2>
-        <button type="button" class="btn-close-modal" id="btn-login-close"
-          style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+    <div class="modal panel" style="width: min(380px, 92vw);">
+      <div class="modal-header">
+        <h2>Autenticación de Usuario</h2>
+        <button type="button" class="btn-close-modal" id="btn-login-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
-      <p class="hint" style="margin-bottom: 14px; font-size: 0.8rem;">Ingrese su nombre de usuario y contraseña.</p>
+      <p class="hint">Ingrese su nombre de usuario y contraseña para cambiar de sesión.</p>
 
       <label>Nombre de usuario
-        <input type="text" id="login-username" placeholder="Ej. admin1" style="width: 100%; margin-top: 4px;"
-          autocomplete="username">
+        <input type="text" id="login-username" placeholder="Ej. admin" autocomplete="username">
       </label>
 
-      <label style="margin-top: 10px;">Contraseña
-        <input type="password" id="login-password" placeholder="Ingrese contraseña"
-          style="width: 100%; margin-top: 4px;" autocomplete="current-password">
+      <label>Contraseña
+        <input type="password" id="login-password" placeholder="Ingrese contraseña" autocomplete="current-password">
       </label>
 
-      <div class="msg" id="login-msg" style="margin-top: 10px;"></div>
+      <div class="msg" id="login-msg"></div>
 
-      <div class="modal-actions" style="margin-top: 16px;">
+      <div class="modal-actions">
         <button class="btn" id="btn-login-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-login-submit" type="button">Ingresar</button>
+        <button class="btn primary" id="btn-login-submit" type="button">Ingresar</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: PETICIÓN DE MODIFICACIÓN (ANALISTA) -->
   <div class="modal-backdrop hidden" id="analyst-request-modal">
-    <div class="modal panel" style="max-width: 480px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h2 style="font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>📝</span> Solicitud de Modificación
-        </h2>
-        <button type="button" class="btn-close-modal" id="btn-arm-close"
-          style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+    <div class="modal panel" style="width: min(490px, 94vw);">
+      <div class="modal-header">
+        <h2>Solicitud de Modificación</h2>
+        <button type="button" class="btn-close-modal" id="btn-arm-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
-      <p class="hint" style="margin-bottom: 12px; font-size: 0.8rem;">Como Analista, debe enviar una solicitud de
-        autorización al Administrador para modificar los datos del trabajador.</p>
+      <p class="hint">Envíe una solicitud de autorización al Administrador para modificar los datos del trabajador.</p>
 
       <input type="hidden" id="arm-person-id">
 
@@ -817,22 +876,12 @@
         <input id="arm-name" placeholder="Ej. Pedro Pérez" required>
       </label>
 
-      <div class="field-grid" style="margin-top: 8px;">
-        <label>Ficha
-          <input id="arm-ficha" placeholder="Ej. 25946">
-        </label>
-        <label>Cédula
-          <input id="arm-cedula" placeholder="Ej. 10998836">
-        </label>
-        <label class="span-2">Gerencia
-          <input id="arm-gerencia" placeholder="Ej. Sistemas y Organización">
-        </label>
-        <label>Departamento
-          <input id="arm-departamento" placeholder="Ej. Soporte Técnico">
-        </label>
-        <label>Cargo
-          <input id="arm-cargo" placeholder="Ej. Coordinador">
-        </label>
+      <div class="field-grid">
+        <label>Ficha<input id="arm-ficha" placeholder="Ej. 25946"></label>
+        <label>Cédula<input id="arm-cedula" placeholder="Ej. 10998836"></label>
+        <label class="span-2">Gerencia<input id="arm-gerencia" placeholder="Ej. Sistemas y Organización"></label>
+        <label>Departamento<input id="arm-departamento" placeholder="Ej. Soporte Técnico"></label>
+        <label>Cargo<input id="arm-cargo" placeholder="Ej. Coordinador"></label>
         <label class="span-2">Turno Asignado
           <select id="arm-turno">
             <option value="Turno A">Turno A (07:00 AM - 03:00 PM)</option>
@@ -842,76 +891,65 @@
         </label>
       </div>
 
-      <label style="margin-top: 10px;">Motivo o justificación de la modificación <span
-          style="color:var(--danger)">*</span>
-        <textarea id="arm-motivo" rows="2" placeholder="Explique por qué se solicitan estos cambios..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+      <label>Motivo o justificación de la modificación <span class="text-danger">*</span>
+        <textarea id="arm-motivo" class="modal-textarea" rows="2" placeholder="Explique por qué se solicitan estos cambios..."></textarea>
       </label>
 
-      <div class="msg" id="arm-msg" style="margin-top: 8px;"></div>
+      <div class="msg" id="arm-msg"></div>
 
-      <div class="modal-actions" style="margin-top: 16px;">
+      <div class="modal-actions">
         <button class="btn" id="btn-arm-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-arm-submit" type="button">📨 Enviar Petición</button>
+        <button class="btn primary" id="btn-arm-submit" type="button">Enviar petición</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: PETICIÓN DE ELIMINACIÓN (ANALISTA) -->
   <div class="modal-backdrop hidden" id="analyst-delete-modal">
-    <div class="modal panel" style="max-width: 440px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h2 style="font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px; color: var(--danger);">
-          <span>⚠️</span> Solicitud de Eliminación
-        </h2>
-        <button type="button" class="btn-close-modal" id="btn-adm-close"
-          style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+    <div class="modal panel" style="width: min(440px, 94vw);">
+      <div class="modal-header">
+        <h2 class="text-danger">Solicitud de Eliminación</h2>
+        <button type="button" class="btn-close-modal" id="btn-adm-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
-      <p class="hint" style="margin-bottom: 12px; font-size: 0.8rem;">Como Analista, no puede eliminar trabajadores
-        directamente. Envíe una solicitud de desincorporación al Administrador.</p>
+      <p class="hint">Envíe una solicitud de desincorporación al Administrador para eliminar este trabajador.</p>
 
       <input type="hidden" id="adm-person-id">
       <input type="hidden" id="adm-person-name">
 
-      <div
-        style="background: hsla(0 80% 40% / .1); border: 1px solid hsla(0 80% 50% / .3); border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+      <div class="modal-danger-box">
         <div style="font-weight: 600; color: var(--text);" id="adm-worker-info">Trabajador: -</div>
-        <small style="color: var(--muted); display: block; margin-top: 2px;">Se solicitará la eliminación completa de la
-          nómina y sus vectores faciales.</small>
+        <small style="color: var(--muted); display: block; margin-top: 2px;">Se solicitará la eliminación completa de la nómina y sus vectores faciales.</small>
       </div>
 
-      <label>Motivo de la eliminación / desincorporación <span style="color:var(--danger)">*</span>
-        <textarea id="adm-motivo" rows="2" placeholder="Ej. Egreso de la empresa, traslado o duplicado..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+      <label>Motivo de la eliminación / desincorporación <span class="text-danger">*</span>
+        <textarea id="adm-motivo" class="modal-textarea" rows="2" placeholder="Ej. Egreso de la empresa, traslado o duplicado..."></textarea>
       </label>
 
-      <div class="msg" id="adm-msg" style="margin-top: 8px;"></div>
+      <div class="msg" id="adm-msg"></div>
 
-      <div class="modal-actions" style="margin-top: 16px;">
+      <div class="modal-actions">
         <button class="btn" id="btn-adm-cancel" type="button">Cancelar</button>
-        <button class="btn danger" id="btn-adm-submit" type="button">🚨 Enviar Solicitud de Baja</button>
+        <button class="btn danger" id="btn-adm-submit" type="button">Enviar solicitud de baja</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: PETICIÓN DE REVISIÓN DE DESCONOCIDO (OPERADOR) -->
   <div class="modal-backdrop hidden" id="operator-review-modal">
-    <div class="modal panel" style="max-width: 440px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <h2 style="font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>🔍</span> Solicitar Revisión de Desconocido
-        </h2>
-        <button type="button" class="btn-close-modal" id="btn-orm-close"
-          style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+    <div class="modal panel" style="width: min(440px, 94vw);">
+      <div class="modal-header">
+        <h2>Solicitar Revisión de Desconocido</h2>
+        <button type="button" class="btn-close-modal" id="btn-orm-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
       </div>
-      <p class="hint" style="margin-bottom: 12px; font-size: 0.8rem;">Envíe una notificación al Administrador para que
-        evalúe esta captura y determine si procede su registro en nómina o verificación de seguridad.</p>
+      <p class="hint">Notifique al Administrador para evaluar esta captura y determinar su registro o verificación de seguridad.</p>
 
-      <div
-        style="display: flex; gap: 12px; align-items: center; background: hsla(225 30% 10% / .6); padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px;">
-        <img id="orm-preview-img" src="" alt="Captura"
-          style="width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border);">
-        <div style="font-size: 0.8rem; line-height: 1.4;">
+      <div class="modal-subbox modal-media-row" style="margin-bottom: 12px;">
+        <img id="orm-preview-img" alt="Captura" class="modal-preview-img">
+        <div style="font-size: .8rem; line-height: 1.45;">
           <strong id="orm-camera-name" style="color: var(--text);">Cámara</strong><br>
           <span id="orm-time" style="color: var(--muted);">Fecha y hora</span>
         </div>
@@ -922,22 +960,20 @@
       <input type="hidden" id="orm-cam-name">
       <input type="hidden" id="orm-ts">
 
-      <label>Motivo u observaciones para el Administrador <span style="color:var(--danger)">*</span>
-        <textarea id="orm-motivo" rows="2"
-          placeholder="Ej. Persona no identificada en área restringida, verificar si es nuevo ingreso..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+      <label>Motivo u observaciones para el Administrador <span class="text-danger">*</span>
+        <textarea id="orm-motivo" class="modal-textarea" rows="2" placeholder="Ej. Persona no identificada en área restringida..."></textarea>
       </label>
 
-      <div class="msg" id="orm-msg" style="margin-top: 8px;"></div>
+      <div class="msg" id="orm-msg"></div>
 
-      <div class="modal-actions" style="margin-top: 16px;">
+      <div class="modal-actions">
         <button class="btn" id="btn-orm-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-orm-submit" type="button">📬 Notificar al Administrador</button>
+        <button class="btn primary" id="btn-orm-submit" type="button">Notificar al Administrador</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=13"></script>
+  <script type="module" src="/static/js/main.js?v=15"></script>
 </body>
 
 </html>

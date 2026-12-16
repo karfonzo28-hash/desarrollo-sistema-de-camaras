@@ -62,23 +62,31 @@ export async function loadPersons() {
       } else if (state.currentRole === 'analista') {
         actionsHtml = `
           <div class="person-actions">
-            <button type="button" class="btn sm" data-person-action="req-edit" data-id="${p.id}" title="Enviar solicitud de modificación al Administrador">✏️ Petición Modificar</button>
-            <button type="button" class="btn sm danger" data-person-action="req-delete" data-id="${p.id}" title="Enviar solicitud de baja al Administrador">🗑️ Petición Eliminar</button>
+            <button type="button" class="btn sm" data-person-action="req-edit" data-id="${p.id}" title="Enviar solicitud de modificación al Administrador">Solicitar cambio</button>
+            <button type="button" class="btn sm danger" data-person-action="req-delete" data-id="${p.id}" title="Enviar solicitud de baja al Administrador">Solicitar baja</button>
           </div>`;
       }
       const photoUrl = safeFileUrl('/faces', p.photo);
+      const mediaHtml = photoUrl
+        ? `<img src="${photoUrl}" alt="${esc(p.name)}" loading="lazy">`
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>';
+      const turnoVal = p.turno || p.turno_entrada || 'Turno A';
+      const shiftCls = turnoVal.includes('B') ? 'shift-b' : (turnoVal.includes('C') ? 'shift-c' : 'shift-a');
+      const samplesCount = p.samples ?? p.embeddings ?? 0;
+      const idLine = [p.ficha ? `Ficha ${esc(p.ficha)}` : '', p.cedula ? `CI ${esc(p.cedula)}` : ''].filter(Boolean).join(' · ');
       return `
       <div class="person">
-        <img src="${photoUrl}" alt="${esc(p.name)}" data-person-action="detail" data-id="${p.id}" style="cursor: pointer;" title="Clic para ver ficha detallada">
-        <div>
-          <strong data-person-action="detail" data-id="${p.id}" style="cursor: pointer;" title="Clic para ver ficha detallada">${esc(p.name)}</strong>
-          ${p.ficha ? `<small>Ficha: ${esc(p.ficha)}</small>` : ''}
-          ${p.cedula ? `<small>C.I.: ${esc(p.cedula)}</small>` : ''}
+        <div class="person-media" data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${mediaHtml}</div>
+        <div class="person-body">
+          <strong data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${esc(p.name)}</strong>
+          ${idLine ? `<small>${idLine}</small>` : ''}
           ${p.cargo ? `<small>${esc(p.cargo)}</small>` : ''}
           ${p.departamento || p.gerencia ? `<small>${esc([p.departamento, p.gerencia].filter(Boolean).join(' · '))}</small>` : ''}
-          <small style="color:var(--accent); font-weight:600;">🕒 ${esc(SHIFT_HOURS[p.turno || p.turno_entrada] || p.turno || p.turno_entrada || 'Turno A')}</small>
-          ${!p.ficha && !p.cedula ? '<small class="missing">⚠ Faltan datos de trabajador</small>' : ''}
-          <small>${esc(p.samples)} muestras</small>
+          <div class="person-meta-row">
+            <span class="badge-shift ${shiftCls}" title="${esc(SHIFT_HOURS[turnoVal] || turnoVal)}">${esc(turnoVal)}</span>
+            <small>${esc(samplesCount)} muestras</small>
+          </div>
+          ${!p.ficha && !p.cedula ? '<small class="missing">Faltan datos de ficha/cédula</small>' : ''}
           ${actionsHtml}
         </div>
       </div>`;
@@ -158,10 +166,10 @@ export async function viewWorkerDetail(pid) {
         btnWdEdit.style.display = 'none';
       } else if (state.currentRole === 'analista') {
         btnWdEdit.style.display = '';
-        btnWdEdit.textContent = '📝 Petición Modificar';
+        btnWdEdit.textContent = 'Solicitar modificación';
       } else {
         btnWdEdit.style.display = '';
-        btnWdEdit.textContent = '✏️ Modificar';
+        btnWdEdit.textContent = 'Modificar';
       }
     }
 
@@ -193,9 +201,9 @@ export function openEnrollUnknown(snapshot, eventId, camName = '', tsStr = '', c
   $('#eu-preview-img').src = safeFileUrl('/snapshots', snapshot);
   const badgeHtml = getPriorityBadge(camPriority, camLocation);
   const recepLoc = (camPriority.toLowerCase() === 'recepcion' && camLocation)
-    ? ` <span class="badge-cam-loc" style="font-size:.68rem;">📍 ${esc(camLocation)}</span>`
+    ? ` <span class="badge-cam-loc">${esc(camLocation)}</span>`
     : '';
-  $('#eu-meta-text').innerHTML = `📍 Cámara: <strong>${esc(camName || 'Cámara')}</strong> ${badgeHtml}${recepLoc}<br>🕒 Fecha: ${esc(tsStr || 'Reciente')}`;
+  $('#eu-meta-text').innerHTML = `Cámara: <strong>${esc(camName || 'Cámara')}</strong> ${badgeHtml}${recepLoc}<br>Fecha: ${esc(tsStr || 'Reciente')}`;
 
   setEuPhotoTab('snap');
   if ($('#eu-photo-file')) $('#eu-photo-file').value = '';
@@ -300,6 +308,7 @@ export function initPersons() {
   });
 
   $('#btn-w-cancel')?.addEventListener('click', closeWorkerModal);
+  $('#btn-w-x')?.addEventListener('click', closeWorkerModal);
   $('#worker-modal')?.addEventListener('click', (e) => {
     if (e.target.id === 'worker-modal') closeWorkerModal();
   });
@@ -330,6 +339,7 @@ export function initPersons() {
   });
 
   $('#btn-wd-close')?.addEventListener('click', closeWorkerDetailModal);
+  $('#btn-wd-x')?.addEventListener('click', closeWorkerDetailModal);
   $('#btn-wd-edit')?.addEventListener('click', () => {
     const pid = state.currentDetailPersonId;
     closeWorkerDetailModal();
