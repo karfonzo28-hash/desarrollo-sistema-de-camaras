@@ -199,16 +199,24 @@ function renderRolesUsersList() {
     return `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, 'es');
   });
   box.innerHTML = sorted.map((u) => {
-    const roleLabel = ROLES[u.rol]?.name || u.rol;
+    const roleObj = ROLES[u.rol];
+    const roleLabel = roleObj?.name || u.rol;
+    const roleColor = roleObj?.color || '#367ec6';
     const isOnline = state.onlineUsers?.has(u.username);
-    const onlineDot = `<span class="dot ${isOnline ? 'on' : ''}" title="${isOnline ? 'En línea' : 'Desconectado'}" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span>`;
     const uname = u.username ? ` <span style="color:var(--accent); font-weight:500;">@${esc(u.username)}</span>` : '';
     const contact = [u.telefono ? `Tel: ${esc(u.telefono)}` : '', u.correo ? esc(u.correo) : ''].filter(Boolean).join(' · ');
+    const pwLevel = u.password_level ? `Clave ${esc(u.password_level)}` : 'Clave registrada';
     return `<div class="role-user-card">
-      <div>
-        <strong>${onlineDot}${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
-        <small>${esc(roleLabel)} · Clave ${esc(u.password_level)}</small>
-        ${contact ? `<small>${contact}</small>` : ''}
+      <div class="role-user-main">
+        <span class="dot ${isOnline ? 'on' : ''}" title="${isOnline ? 'En línea' : 'Desconectado'}"></span>
+        <div>
+          <strong>${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
+          <small>${pwLevel}</small>
+          ${contact ? `<small>${contact}</small>` : ''}
+        </div>
+      </div>
+      <div class="role-user-pill-wrap">
+        <span class="role-pill-badge" style="color:${esc(roleColor)}; border-color:${esc(roleColor)}66; background:${esc(roleColor)}1a;">${esc(roleLabel)}</span>
       </div>
       <div class="role-user-actions">
         <button type="button" class="btn sm" data-user-action="edit" data-id="${u.id}">Modificar</button>
@@ -313,6 +321,13 @@ function closeRolesScreen() {
 
 let draggingRoleId = null;
 
+const SHIELD_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>';
+const LOCK_SVG = '<svg class="rm-lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+const USER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
+const EYE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const EDIT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg>';
+const TRASH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
 function renderRoleManagerList() {
   const box = $('#role-manager-list');
   if (!box) return;
@@ -324,42 +339,46 @@ function renderRoleManagerList() {
   const countEl = $('#rm-count');
   if (countEl) {
     countEl.textContent = list.length === fullList.length
-      ? `${fullList.length} ${fullList.length === 1 ? 'rol' : 'roles'}`
-      : `${list.length} de ${fullList.length} roles`;
+      ? `ROLES – ${fullList.length}`
+      : `ROLES – ${list.length} / ${fullList.length}`;
   }
   if (!list.length) {
     box.innerHTML = `<p class="hint">${q ? 'No se encontraron roles con ese criterio.' : 'No hay roles registrados.'}</p>`;
     return;
   }
   box.innerHTML = list.map((r) => {
-    const views = (r.permissions?.allowedViews || []).join(', ');
+    const color = r.color || '#367ec6';
     const count = r.member_count || 0;
-    const delBtn = !r.is_system
-      ? `<button type="button" class="btn danger sm" data-role-action="delete" data-id="${r.id}">Eliminar</button>`
-      : '';
-    return `<div class="role-user-card" draggable="${q ? 'false' : 'true'}" data-role-id="${r.id}">
-      <div>
-        <strong><span class="role-drag-handle" title="Arrastrar para reordenar">⋮⋮</span><span class="role-dot-badge" style="background:${esc(r.color || '#367ec6')};"></span>${esc(r.name)}</strong>
-        <small>Slug: ${esc(r.slug)} · ${count} ${count === 1 ? 'usuario' : 'usuarios'}</small>
-        <small>Vistas: ${esc(views || 'ninguna')}</small>
+    const isAdmin = r.slug === 'admin';
+    const isSystem = Boolean(r.is_system);
+    const canDrag = !q && !isAdmin;
+    const editTitle = isAdmin ? 'Ver privilegios del Administrador' : `Editar rol ${r.name}`;
+    return `<div class="rm-row" draggable="${canDrag ? 'true' : 'false'}" data-role-id="${r.id}">
+      <div class="rm-row-name">
+        <span class="role-drag-handle" title="${canDrag ? 'Arrastrar para reordenar' : 'Administrador siempre es el nivel más alto'}" style="${canDrag ? '' : 'opacity:.3; cursor:default;'}">⋮⋮</span>
+        <span class="rm-shield-sm" style="color:${esc(color)}; border-color:${esc(color)}55; background:${esc(color)}1f;">${SHIELD_SVG}</span>
+        <span class="rm-row-title">${esc(r.name)}</span>
+        ${isAdmin ? LOCK_SVG : ''}
       </div>
-      <div class="role-user-actions">
-        <button type="button" class="btn sm" data-role-action="members" data-id="${r.id}" title="Ver usuarios asignados">Miembros (${count})</button>
-        <button type="button" class="btn sm" data-role-action="edit" data-id="${r.id}">Editar</button>
-        ${delBtn}
+      <button type="button" class="rm-members-btn" data-role-action="members" data-id="${r.id}" title="Ver miembros asignados a ${esc(r.name)}">
+        <span>${count}</span>${USER_SVG}
+      </button>
+      <div class="rm-row-actions">
+        <button type="button" class="rm-icon-btn" data-role-action="edit" data-id="${r.id}" title="${esc(editTitle)}" aria-label="${esc(editTitle)}">${isAdmin ? EYE_SVG : EDIT_SVG}</button>
+        <button type="button" class="rm-icon-btn danger" data-role-action="delete" data-id="${r.id}" ${isSystem ? 'disabled title="Rol del sistema protegido"' : `title="Eliminar rol ${esc(r.name)}"`} aria-label="Eliminar rol">${TRASH_SVG}</button>
       </div>
     </div>`;
   }).join('');
 
   if (!q) {
-    box.querySelectorAll('.role-user-card[draggable="true"]').forEach((card) => {
+    box.querySelectorAll('.rm-row[draggable="true"]').forEach((card) => {
       card.addEventListener('dragstart', () => {
         draggingRoleId = Number(card.dataset.roleId);
         card.classList.add('dragging');
       });
       card.addEventListener('dragend', () => {
         draggingRoleId = null;
-        box.querySelectorAll('.role-user-card').forEach((c) => c.classList.remove('dragging', 'drag-over'));
+        box.querySelectorAll('.rm-row').forEach((c) => c.classList.remove('dragging', 'drag-over'));
       });
       card.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -436,11 +455,15 @@ async function openRoleMembersScreen(roleId) {
       const uname = u.username ? ` <span style="color:var(--accent); font-weight:500;">@${esc(u.username)}</span>` : '';
       const contact = [u.telefono ? `Tel: ${esc(u.telefono)}` : '', u.correo ? esc(u.correo) : ''].filter(Boolean).join(' · ');
       return `<div class="role-user-card">
-        <div>
-          <strong>${onlineDot}${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
-          ${contact ? `<small>${contact}</small>` : '<small>Sin datos de contacto</small>'}
+        <div class="role-user-main">
+          <span class="dot ${isOnline ? 'on' : ''}" title="${isOnline ? 'En línea' : 'Desconectado'}"></span>
+          <div>
+            <strong>${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
+            ${contact ? `<small>${contact}</small>` : '<small>Sin datos de contacto</small>'}
+          </div>
         </div>
         <span class="badge ${isOnline ? '' : 'info'}">${isOnline ? 'En línea' : 'Desconectado'}</span>
+        <span></span>
       </div>`;
     }).join('');
   } catch (err) {
@@ -467,7 +490,10 @@ function openRoleManagerScreen() {
 
 function closeRoleManagerScreen() {
   $('#role-manager-screen')?.classList.add('hidden');
+  resetRoleUserForm();
+  setRolesFormExpanded(false);
   $('#roles-screen')?.classList.remove('hidden');
+  loadRolesUsers();
 }
 
 function syncSwatches(color) {
@@ -621,6 +647,8 @@ export function initAuth() {
   $('#btn-ru-close-form')?.addEventListener('click', () => setRolesFormExpanded(false));
   $('#btn-open-role-manager')?.addEventListener('click', openRoleManagerScreen);
   $('#btn-role-mgr-back')?.addEventListener('click', closeRoleManagerScreen);
+  $('#btn-role-mgr-home')?.addEventListener('click', closeRolesScreen);
+  $('#btn-rmm-home')?.addEventListener('click', closeRolesScreen);
   $('#btn-new-role')?.addEventListener('click', () => openRoleEditorModal(null));
   $('#btn-re-close')?.addEventListener('click', closeRoleEditorModal);
   $('#btn-re-cancel')?.addEventListener('click', closeRoleEditorModal);

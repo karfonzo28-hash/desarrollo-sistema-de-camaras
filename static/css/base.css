@@ -107,8 +107,9 @@
   --toast-text: #fef2f2;
   --toast-reinc-bg: rgba(94, 40, 14, 0.96);
   --toast-note: #fed7aa;
-  --cvg-plate-bg: rgba(255, 255, 255, 0.94);
-  --cvg-plate-border: rgba(199, 209, 218, 0.45);
+  --logo-bar-bg: linear-gradient(135deg, rgba(16, 48, 92, 0.92) 0%, rgba(7, 29, 64, 0.96) 100%);
+  --logo-bar-border: rgba(91, 155, 213, 0.34);
+  --logo-bar-divider: rgba(255, 255, 255, 0.24);
   --shadow-sm: 0 4px 16px rgba(0, 8, 20, 0.26);
   --shadow-md: 0 10px 26px rgba(0, 8, 20, 0.38);
   --shadow-lg: 0 20px 54px rgba(0, 8, 20, 0.56);
@@ -204,8 +205,9 @@
   --toast-text: #7f1d1d;
   --toast-reinc-bg: #fff7ed;
   --toast-note: #9a3412;
-  --cvg-plate-bg: #f8fafc;
-  --cvg-plate-border: #dce3ec;
+  --logo-bar-bg: linear-gradient(180deg, #236eb8 0%, #054a91 100%);
+  --logo-bar-border: #054a91;
+  --logo-bar-divider: rgba(255, 255, 255, 0.3);
   --shadow-sm: 0 4px 15px rgba(15, 35, 65, 0.06);
   --shadow-md: 0 8px 25px rgba(15, 35, 65, 0.1);
   --shadow-lg: 0 18px 42px rgba(15, 35, 65, 0.16);
@@ -240,11 +242,15 @@ code { font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace; 
 .brand small { display: block; color: var(--sidebar-muted); font-size: .68rem; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; margin-top: 2px; opacity: .9; }
 .brand-logo {
   width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0;
-  background: linear-gradient(135deg, var(--alcasa-blue) 0%, var(--alcasa-navy-deep) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.24); color: #ffffff;
-  box-shadow: 0 4px 14px rgba(0, 18, 48, 0.35);
+  background: linear-gradient(135deg, var(--alcasa-light-blue) 0%, var(--alcasa-blue) 45%, var(--alcasa-navy-deep) 100%);
+  border: 1px solid rgba(199, 209, 218, 0.42);
+  box-shadow: 0 0 20px rgba(54, 126, 198, 0.45);
 }
-.brand-logo svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.brand-logo span {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--alcasa-navy-deep);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.92), 0 0 12px rgba(91, 155, 213, 0.65);
+  animation: pulse 2.4s infinite;
+}
 
 nav { display: flex; flex-direction: column; gap: 4px; }
 .nav-btn {
@@ -306,21 +312,20 @@ h3 { font-size: .96rem; font-weight: 600; color: var(--heading-color); }
 .stat.warning span { color: var(--warning); }
 .stat small { color: var(--muted); font-size: .77rem; font-weight: 500; display: block; }
 
-/* Institutional Logos (misma altura que #user-profile-widget: 50px) */
+/* Institutional Logos (cápsula azul corporativo CVG ALCASA, misma altura que #user-profile-widget: 50px) */
 .header-logos {
-  display: inline-flex; align-items: center; gap: 10px; height: 50px;
-  background: var(--glass); border: 1px solid var(--border);
-  border-radius: 12px; padding: 0 12px; box-shadow: var(--shadow-sm); flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 12px; height: 50px;
+  background: var(--logo-bar-bg); border: 1px solid var(--logo-bar-border);
+  border-radius: 12px; padding: 0 14px; box-shadow: var(--shadow-sm); flex-shrink: 0;
+  overflow: hidden;
 }
-.cvg-logo-wrap {
-  display: inline-flex; align-items: center; justify-content: center; height: 34px;
-  padding: 3px 7px; border-radius: 7px;
-  background: var(--cvg-plate-bg); border: 1px solid var(--cvg-plate-border);
+.inst-logo {
+  height: 36px; width: auto; object-fit: contain; display: block;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.38));
 }
-.inst-logo { height: 34px; width: auto; object-fit: contain; display: block; }
-.cvg-logo-wrap .cvg-logo { height: 26px; }
-.alcasa-logo { height: 34px; border-radius: 7px; border: 1px solid var(--border); }
-.logo-divider { width: 1px; height: 26px; background: var(--border); }
+.cvg-logo { height: 38px; }
+.alcasa-logo { height: 56px; margin: -10px -4px; border: none; border-radius: 0; }
+.logo-divider { width: 1px; height: 28px; background: var(--logo-bar-divider); flex-shrink: 0; }
 
 /* Views & Panels */
 .view { display: none; animation: fade .28s ease; }

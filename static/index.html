@@ -15,12 +15,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/base.css?v=6">
-  <link rel="stylesheet" href="/static/css/components.css?v=6">
-  <link rel="stylesheet" href="/static/css/monitor.css?v=6">
-  <link rel="stylesheet" href="/static/css/views.css?v=6">
-  <link rel="stylesheet" href="/static/css/modals.css?v=6">
-  <link rel="stylesheet" href="/static/css/auth.css?v=6">
+  <link rel="stylesheet" href="/static/css/base.css?v=9">
+  <link rel="stylesheet" href="/static/css/components.css?v=9">
+  <link rel="stylesheet" href="/static/css/monitor.css?v=9">
+  <link rel="stylesheet" href="/static/css/views.css?v=9">
+  <link rel="stylesheet" href="/static/css/modals.css?v=9">
+  <link rel="stylesheet" href="/static/css/auth.css?v=9">
 </head>
 
 <body class="auth-locked">
@@ -37,18 +37,15 @@
       </svg>
     </button>
     <div class="auth-gate-card panel">
-      <div class="auth-gate-logos">
-        <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
-        <span class="logo-divider"></span>
-        <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+      <div class="auth-gate-logos-wrap">
+        <div class="auth-gate-logos">
+          <img src="/static/logo-cvg.png" alt="Logo CVG" class="inst-logo cvg-logo">
+          <span class="logo-divider"></span>
+          <img src="/static/logo-alcasa.png" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+        </div>
       </div>
       <div class="auth-gate-brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </div>
+        <div class="brand-logo" aria-hidden="true"><span></span></div>
         <div>
           <h2>Sis-VisorIA</h2>
           <small>CVG ALCASA · CCTV</small>
@@ -76,9 +73,9 @@
       <header class="roles-screen-header panel">
         <div class="roles-screen-title">
           <div class="header-logos">
-            <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
+            <img src="/static/logo-cvg.png" alt="Logo CVG" class="inst-logo cvg-logo">
             <span class="logo-divider"></span>
-            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+            <img src="/static/logo-alcasa.png" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
           </div>
           <div>
             <h2 style="margin: 0; font-size: 1.2rem;">Gestión de Usuarios</h2>
@@ -100,7 +97,7 @@
             <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             Roles y Privilegios
           </button>
-          <button type="button" class="btn" id="btn-roles-back">← Volver al panel</button>
+          <button type="button" class="btn" id="btn-roles-back">← Volver al panel principal</button>
         </div>
       </header>
 
@@ -181,9 +178,9 @@
       <header class="roles-screen-header panel">
         <div class="roles-screen-title">
           <div class="header-logos">
-            <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
+            <img src="/static/logo-cvg.png" alt="Logo CVG" class="inst-logo cvg-logo">
             <span class="logo-divider"></span>
-            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+            <img src="/static/logo-alcasa.png" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
           </div>
           <div>
             <h2 style="margin: 0; font-size: 1.2rem;">Roles y Privilegios</h2>
@@ -201,22 +198,31 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
-          <button type="button" class="btn primary sm" id="btn-new-role">+ Nuevo rol</button>
-          <button type="button" class="btn" id="btn-role-mgr-back">← Volver a Usuarios</button>
+          <button type="button" class="btn" id="btn-role-mgr-back">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+            Gestión de Usuarios
+          </button>
+          <button type="button" class="btn" id="btn-role-mgr-home">← Volver al panel principal</button>
         </div>
       </header>
       <section class="panel">
-        <div class="roles-section-head">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <h3>Jerarquía de roles</h3>
-            <span id="rm-count" class="badge-cam-count">0 roles</span>
+        <div class="rm-toolbar">
+          <div class="cam-search-wrap">
+            <span class="cam-search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            </span>
+            <input type="text" id="rm-search" placeholder="Buscar roles..." autocomplete="off">
           </div>
-          <div class="roles-list-toolbar">
-            <input type="text" id="rm-search" class="roles-search-input" placeholder="Buscar rol..." autocomplete="off">
-          </div>
+          <button type="button" class="btn primary" id="btn-new-role">Crear rol</button>
         </div>
+        <p class="rm-hint">Los usuarios se organizan según la jerarquía del rol en esta lista (Administrador siempre es el más alto). Arrastra los roles para reordenarlos.</p>
         <div class="msg" id="rm-msg" style="margin: 0 0 8px; min-height: 0;"></div>
-        <div id="role-manager-list" class="roles-users-list">
+        <div class="rm-table-head">
+          <span id="rm-count">ROLES – 0</span>
+          <span class="rm-col-members">MIEMBROS</span>
+          <span></span>
+        </div>
+        <div id="role-manager-list" class="rm-list">
           <p class="hint">Cargando roles…</p>
         </div>
       </section>
@@ -229,9 +235,9 @@
       <header class="roles-screen-header panel">
         <div class="roles-screen-title">
           <div class="header-logos">
-            <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
+            <img src="/static/logo-cvg.png" alt="Logo CVG" class="inst-logo cvg-logo">
             <span class="logo-divider"></span>
-            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+            <img src="/static/logo-alcasa.png" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
           </div>
           <div style="display: flex; align-items: center; gap: 12px;">
             <span id="rmm-shield" class="rm-shield" aria-hidden="true">
@@ -255,6 +261,7 @@
             </svg>
           </button>
           <button type="button" class="btn" id="btn-rmm-back">← Volver a Roles</button>
+          <button type="button" class="btn" id="btn-rmm-home">← Volver al panel principal</button>
         </div>
       </header>
       <section class="panel">
@@ -330,12 +337,7 @@
 
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
-          <circle cx="12" cy="12" r="3"></circle>
-        </svg>
-      </div>
+      <div class="brand-logo" aria-hidden="true"><span></span></div>
       <div>
         <strong>Sis-VisorIA</strong>
         <small>CVG ALCASA · CCTV</small>
@@ -415,7 +417,6 @@
                 <div class="key-dropdown hidden" id="auth-key-menu" role="menu">
                   <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Usuarios</button>
                   <button type="button" class="key-dropdown-item" id="menu-role-manager" role="menuitem">Roles y privilegios</button>
-                  <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar sesión</button>
                   <div class="key-dropdown-divider" role="separator"></div>
                   <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar sesión</button>
                 </div>
@@ -423,12 +424,10 @@
             </div>
           </div>
           <div class="header-logos">
-            <span class="cvg-logo-wrap">
-              <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"
-                title="Corporación Venezolana de Guayana (CVG)">
-            </span>
+            <img src="/static/logo-cvg.png" alt="Logo CVG" class="inst-logo cvg-logo"
+              title="Corporación Venezolana de Guayana (CVG)">
             <span class="logo-divider"></span>
-            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" title="CVG ALCASA">
+            <img src="/static/logo-alcasa.png" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" title="CVG ALCASA">
           </div>
         </div>
       </div>
@@ -1162,7 +1161,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=18"></script>
+  <script type="module" src="/static/js/main.js?v=19"></script>
 </body>
 
 </html>

@@ -1,7 +1,7 @@
-/* Modales base (z-index: 1000 — siempre por encima del topbar y toasts) */
+/* Modales base (z-index: 1800 — siempre por encima del topbar, toasts y pantallas de roles/usuarios) */
 .modal-backdrop {
   position: fixed; inset: 0; background: var(--backdrop); backdrop-filter: blur(5px);
-  display: grid; place-items: center; z-index: 1000; animation: fade .18s ease;
+  display: grid; place-items: center; z-index: 1800; animation: fade .18s ease;
   overflow-y: auto; overscroll-behavior: contain; padding: 18px;
 }
 .modal-backdrop.hidden { display: none; }
