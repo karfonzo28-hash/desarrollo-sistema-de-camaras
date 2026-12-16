@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sentinel · CVG ALCASA · Centro de Monitoreo</title>
+  <title>Sis-VisorIA · CVG ALCASA · Centro de Monitoreo</title>
   <meta name="description" content="Panel de monitoreo con reconocimiento facial en tiempo real para cámaras IP · CVG ALCASA.">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23236eb8'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23ffffff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23ffffff'/%3E%3C/svg%3E">
   <script>
@@ -15,12 +15,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/base.css?v=5">
-  <link rel="stylesheet" href="/static/css/components.css?v=5">
-  <link rel="stylesheet" href="/static/css/monitor.css?v=5">
-  <link rel="stylesheet" href="/static/css/views.css?v=5">
-  <link rel="stylesheet" href="/static/css/modals.css?v=5">
-  <link rel="stylesheet" href="/static/css/auth.css?v=5">
+  <link rel="stylesheet" href="/static/css/base.css?v=6">
+  <link rel="stylesheet" href="/static/css/components.css?v=6">
+  <link rel="stylesheet" href="/static/css/monitor.css?v=6">
+  <link rel="stylesheet" href="/static/css/views.css?v=6">
+  <link rel="stylesheet" href="/static/css/modals.css?v=6">
+  <link rel="stylesheet" href="/static/css/auth.css?v=6">
 </head>
 
 <body class="auth-locked">
@@ -50,7 +50,7 @@
           </svg>
         </div>
         <div>
-          <h2>Sentinel</h2>
+          <h2>Sis-VisorIA</h2>
           <small>CVG ALCASA · CCTV</small>
         </div>
       </div>
@@ -82,7 +82,7 @@
           </div>
           <div>
             <h2 style="margin: 0; font-size: 1.2rem;">Gestión de Usuarios</h2>
-            <small style="color: var(--muted);">Administración de accesos, credenciales y contactos · Sentinel</small>
+            <small style="color: var(--muted);">Administración de accesos, credenciales y contactos · Sis-VisorIA</small>
           </div>
         </div>
         <div class="roles-screen-actions">
@@ -187,7 +187,7 @@
           </div>
           <div>
             <h2 style="margin: 0; font-size: 1.2rem;">Roles y Privilegios</h2>
-            <small style="color: var(--muted);">Personalización de permisos y jerarquía de acceso · Sentinel</small>
+            <small style="color: var(--muted);">Personalización de permisos y jerarquía de acceso · Sis-VisorIA</small>
           </div>
         </div>
         <div class="roles-screen-actions">
@@ -337,7 +337,7 @@
         </svg>
       </div>
       <div>
-        <strong>Sentinel</strong>
+        <strong>Sis-VisorIA</strong>
         <small>CVG ALCASA · CCTV</small>
       </div>
     </div>
@@ -388,6 +388,11 @@
               </div>
             </div>
             <div class="user-role-controls">
+              <select id="user-role-selector" class="role-selector" title="Cambiar vista de rol (solo Administrador)" aria-label="Cambiar vista de rol" style="display: none;">
+                <option value="admin">Administrador</option>
+                <option value="analista">Analista</option>
+                <option value="operador">Operador</option>
+              </select>
               <button type="button" class="btn-theme-toggle" id="btn-theme-toggle" data-theme-toggle
                 title="Cambiar a modo claro" aria-label="Cambiar a modo claro" aria-pressed="false">
                 <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
@@ -1157,7 +1162,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=17"></script>
+  <script type="module" src="/static/js/main.js?v=18"></script>
 </body>
 
 </html>

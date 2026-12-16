@@ -52,7 +52,7 @@ function show(view) {
   state.currentView = view;
   $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${view}`));
-  $('#view-title').textContent = TITLES[view] || 'Sentinel';
+  $('#view-title').textContent = TITLES[view] || 'Sis-VisorIA';
   if (view === 'persons') {
     loadPersons();
     updateEnrollPreview();

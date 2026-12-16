@@ -29,7 +29,13 @@ export async function syncRolesFromServer() {
       sel.innerHTML = list.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
       if (prev && list.some((r) => r.slug === prev)) sel.value = prev;
     }
-    if (state.currentUser) applySessionUser(state.currentUser);
+    const topSel = $('#user-role-selector');
+    if (topSel) {
+      const prevTop = topSel.value || state.currentRole || 'admin';
+      topSel.innerHTML = list.map((r) => `<option value="${esc(r.slug)}">${esc(r.name)}</option>`).join('');
+      if (list.some((r) => r.slug === prevTop)) topSel.value = prevTop;
+    }
+    if (state.currentUser) applyRoleView(state.currentRole || state.sessionRole);
     if (!$('#role-manager-screen')?.classList.contains('hidden')) renderRoleManagerList();
   } catch {}
 }
@@ -56,20 +62,27 @@ export function setAuthLocked(locked) {
   }
 }
 
-export function applySessionUser(user) {
-  const role = ROLES[user.role] ? user.role : 'operador';
-  state.currentUser = user;
+export function applyRoleView(roleSlug) {
+  const role = ROLES[roleSlug] ? roleSlug : 'operador';
+  const isRealAdmin = state.sessionRole === 'admin';
   state.currentRole = role;
   const r = ROLES[role];
 
-  if ($('#user-role-label')) $('#user-role-label').textContent = user.user_name || r.name;
+  if ($('#user-role-label')) {
+    $('#user-role-label').textContent = state.currentUser?.user_name || r.name;
+  }
   const statusEl = $('.user-role-status');
   if (statusEl) {
     statusEl.textContent = `${r.name} · En línea`;
     statusEl.classList.remove('offline');
   }
-  if ($('#menu-roles')) $('#menu-roles').style.display = role === 'admin' ? '' : 'none';
-  if ($('#menu-role-manager')) $('#menu-role-manager').style.display = role === 'admin' ? '' : 'none';
+  const topSel = $('#user-role-selector');
+  if (topSel) {
+    topSel.style.display = isRealAdmin ? '' : 'none';
+    if ([...topSel.options].some((o) => o.value === role)) topSel.value = role;
+  }
+  if ($('#menu-roles')) $('#menu-roles').style.display = isRealAdmin ? '' : 'none';
+  if ($('#menu-role-manager')) $('#menu-role-manager').style.display = isRealAdmin ? '' : 'none';
 
   const navMap = {
     persons: '#nav-persons',
@@ -95,7 +108,7 @@ export function applySessionUser(user) {
   const enrollPanel = document.querySelector('#view-persons .two-col > .panel:first-child');
   const personsCol = document.querySelector('#view-persons .two-col');
   if (enrollPanel && personsCol) {
-    if (role === 'operador') {
+    if (!r.canEnroll) {
       enrollPanel.style.display = 'none';
       personsCol.style.gridTemplateColumns = '1fr';
     } else {
@@ -109,9 +122,17 @@ export function applySessionUser(user) {
   }
   if (state.currentView === 'persons') hooks.loadPersons();
   if (state.currentView === 'events') hooks.loadEvents();
+  if (state.currentView === 'cameras') hooks.loadCameras();
   if (state.currentView === 'requests') hooks.loadPetitions();
   if (state.currentView === 'audit') hooks.loadAudit();
   if (r.canPetitions) hooks.updatePetitionsBadge();
+}
+
+export function applySessionUser(user) {
+  const realRole = ROLES[user.role] ? user.role : 'operador';
+  state.currentUser = user;
+  state.sessionRole = realRole;
+  applyRoleView(realRole);
 }
 
 function evaluatePasswordStrength(pw) {
@@ -272,7 +293,7 @@ export function closeLoginModal() {
 
 function openRolesScreen() {
   closeKeyMenu();
-  if (state.currentRole !== 'admin') return;
+  if (state.sessionRole !== 'admin') return;
   resetRoleUserForm();
   setRolesFormExpanded(false);
   $('#ru-msg').textContent = '';
@@ -434,7 +455,7 @@ function closeRoleMembersScreen() {
 
 function openRoleManagerScreen() {
   closeKeyMenu();
-  if (state.currentRole !== 'admin') return;
+  if (state.sessionRole !== 'admin') return;
   document.body.classList.add('roles-mode');
   $('#roles-screen')?.classList.add('hidden');
   $('#role-members-screen')?.classList.add('hidden');
@@ -496,6 +517,7 @@ async function logoutSession() {
     await api('/api/auth/logout', { method: 'POST' });
   } catch {}
   state.currentUser = null;
+  state.sessionRole = '';
   state.currentRole = '';
   hooks.teardownAppData();
   setAuthLocked(true);
@@ -568,6 +590,11 @@ export function initAuth() {
       if (e.key === 'Escape') closeKeyMenu();
     });
   }
+
+  $('#user-role-selector')?.addEventListener('change', (e) => {
+    if (state.sessionRole !== 'admin') return;
+    applyRoleView(e.target.value);
+  });
 
   $('#menu-roles')?.addEventListener('click', openRolesScreen);
   $('#menu-role-manager')?.addEventListener('click', openRoleManagerScreen);

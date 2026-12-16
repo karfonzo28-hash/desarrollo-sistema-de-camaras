@@ -80,7 +80,7 @@ export function exportAuditCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `auditoria_sentinel_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `auditoria_sis_visoria_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();

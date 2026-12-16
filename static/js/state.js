@@ -43,6 +43,7 @@ export const ROLES = {
 
 export const state = {
   currentUser: null,
+  sessionRole: '',
   currentRole: '',
   cameras: [],
   currentView: 'monitor',

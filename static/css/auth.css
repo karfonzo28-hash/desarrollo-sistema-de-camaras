@@ -17,6 +17,13 @@
 .user-role-status.offline::before { background: var(--muted); box-shadow: none; }
 .user-role-controls { display: flex; align-items: center; gap: 6px; border-left: 1px solid var(--border); padding-left: 10px; }
 
+.role-selector {
+  height: 34px; padding: 0 10px; font-size: .8rem; font-weight: 600;
+  border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);
+  color: var(--text); cursor: pointer; max-width: 148px;
+}
+.role-selector:hover { border-color: var(--alcasa-blue); }
+
 .btn-login-key,
 .btn-theme-toggle {
   background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px;
