@@ -41,6 +41,7 @@ Monolito modular en Python: `run.py` levanta Uvicorn con FastAPI (`app/main.py`)
 
 ## Recent decisions
 
+- [2026-12-16] Integrada la rama `feat/alcasa-theme-ui` sobre `e827902` (arquitectura modular + roles dinámicos `/api/roles`, presencia WS `/api/usuarios/online`, optimización MJPEG/ONNX, filtro de fecha en peticiones, permisos `canManageCameras`) preservando la paleta institucional CVG ALCASA (`NuevaIntranet`), modo oscuro/claro (`static/js/theme.js`) y el pulido integral UI/UX.
 - [2026-12-16] Pulido integral de UI/UX y layout del frontend (`static/`): corrección de escala `z-index` (modales/toasts sobre topbar), HUD de cámaras no-wrapping con tokens alto-contraste en modo claro, `max-height` por modo de cuadrícula, iconografía SVG unificada (sidebar, topbar, grid, buscador, fallbacks de avatar), simetría de topbar/logos (placa óptica para `cvg_logo.png`), botones/tablas/tabs unificados y responsividad `<=1200px/1100px/640px`.
 - [2026-12-16] Adoptada la paleta oficial CVG ALCASA de `NuevaIntranet` (`#367ec6`, `#236eb8`, `#054a91`, `#002285`, `#5b9bd5`, `#4f6b80`, `#c7d1da`, `#f5f7fa`) con sistema de temas dual (`data-theme="dark"` por defecto para monitoreo CCTV y `data-theme="light"` institucional), toggle 1-clic en topbar/auth/roles persistido en `localStorage` (`sentinel_theme`) y eliminación de colores hardcodeados en HTML/JS — ver `memory/decisions.md`.
 - [2026-11-23] Corregido el cooldown de desconocidos en `UnknownTracker` (`unknown_cooldown_min = 15` min por defecto, configurable desde Ajustes en `static/app.js` y `/api/settings`).

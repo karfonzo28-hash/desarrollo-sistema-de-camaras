@@ -164,6 +164,10 @@ class SettingsIn(BaseModel):
     known_cooldown: Optional[int] = Field(default=None, ge=60, le=86400)
     unknown_cooldown_min: Optional[int] = Field(default=None, ge=1, le=1440)
     unknown_cooldown: Optional[int] = Field(default=None, ge=1, le=3600)
+    analysis_fps: Optional[float] = Field(default=None, ge=0.5, le=30.0)
+    stream_fps: Optional[float] = Field(default=None, ge=1.0, le=60.0)
+    stream_width: Optional[int] = Field(default=None, ge=320, le=1920)
+    jpeg_quality: Optional[int] = Field(default=None, ge=30, le=95)
 
 
 class UsuarioIn(BaseModel):
@@ -199,3 +203,22 @@ class PeticionIn(BaseModel):
 class PeticionRespuestaIn(BaseModel):
     estado: Literal["aprobada", "rechazada"]
     respuesta_notas: str = Field(default="", max_length=500)
+
+
+class RolePermissionsIn(BaseModel):
+    allowedViews: list[str] = Field(default_factory=lambda: ["monitor"])
+    canEnroll: bool = False
+    canDirectEdit: bool = False
+    canDirectDelete: bool = False
+    canPetitions: bool = False
+    canManageCameras: bool = False
+
+
+class RoleIn(BaseModel):
+    name: str
+    color: str = "#38bdf8"
+    permissions: RolePermissionsIn = Field(default_factory=RolePermissionsIn)
+
+
+class RoleReorderIn(BaseModel):
+    ordered_ids: list[int]

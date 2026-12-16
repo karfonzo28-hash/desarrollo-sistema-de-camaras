@@ -147,11 +147,15 @@ async def stream(cid: int, request: Request, _user: dict = Depends(get_current_u
         raise HTTPException(404, "Cámara no activa")
 
     async def frame_generator():
-        while w.running:
-            if await request.is_disconnected():
-                break
-            jpg = await asyncio.to_thread(w.wait_jpeg, 2.0)
-            if jpg:
-                yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n"
+        w.add_viewer()
+        try:
+            while w.running:
+                if await request.is_disconnected():
+                    break
+                jpg = await asyncio.to_thread(w.wait_jpeg, 2.0)
+                if jpg:
+                    yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n"
+        finally:
+            w.remove_viewer()
 
     return StreamingResponse(frame_generator(), media_type="multipart/x-mixed-replace; boundary=frame")

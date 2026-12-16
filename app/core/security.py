@@ -91,7 +91,7 @@ def verify_session_token(token: str | None, secret: str | None = None) -> dict |
             return None
         if int(payload.get("exp", 0)) <= int(time.time()):
             return None
-        if "uid" not in payload or payload.get("rol") not in ROLE_DISPLAY:
+        if "uid" not in payload or not isinstance(payload.get("rol"), str) or not payload.get("rol").strip():
             return None
         return payload
     except Exception:
@@ -108,12 +108,15 @@ def resolve_session_user(token: str | None, db, secret: str | None = None) -> di
         return None
     full_name = f"{db_user['nombre']} {db_user['apellido']}".strip() or db_user["username"]
     rol = db_user["rol"]
+    role_obj = db.get_role_by_slug(rol) if hasattr(db, "get_role_by_slug") else None
+    rol_label = role_obj["name"] if role_obj else ROLE_DISPLAY.get(rol, rol)
     return {
         "id": db_user["id"],
         "username": db_user["username"],
         "rol": rol,
-        "rol_label": ROLE_DISPLAY.get(rol, rol),
+        "rol_label": rol_label,
         "user_name": full_name,
+        "permissions": role_obj["permissions"] if role_obj else {},
     }
 
 

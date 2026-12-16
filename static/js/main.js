@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { initAudit, loadAudit } from './audit.js';
-import { bootstrapAuth, closeLoginModal, initAuth } from './auth.js';
+import { bootstrapAuth, closeLoginModal, closeRoleEditorModal, initAuth, renderRolesUsersOnline, syncRolesFromServer } from './auth.js';
 import {
   buildCameraActivityRow,
   closeCameraActivityModal,
@@ -112,6 +112,15 @@ function connectWS() {
       if (state.currentView === 'audit') loadAudit();
       return;
     }
+    if (msg.type === 'online_users') {
+      state.onlineUsers = new Set(Array.isArray(msg.users) ? msg.users : []);
+      renderRolesUsersOnline();
+      return;
+    }
+    if (msg.type === 'roles_updated') {
+      syncRolesFromServer();
+      return;
+    }
     if (msg.type !== 'event') return;
 
     const e = msg.data;
@@ -139,6 +148,7 @@ async function bootAppData() {
   if (state.appBooted) return;
   state.appBooted = true;
   state.wsShouldReconnect = true;
+  await syncRolesFromServer();
   await loadCameras();
   loadStats();
   connectWS();
@@ -204,6 +214,7 @@ document.addEventListener('keydown', (e) => {
     closeCameraActivityModal();
     closeEnrollUnknownModal();
     closeLoginModal();
+    closeRoleEditorModal();
     closeAnalystRequestModal();
     closeAnalystDeleteModal();
     closeOperatorReviewModal();

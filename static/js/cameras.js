@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { hooks, state } from './state.js';
+import { ROLES, hooks, state } from './state.js';
 import {
   $,
   $$,
@@ -196,24 +196,29 @@ export function renderCamList() {
     const isOnline = c.status === 'en línea' || (c.status === undefined && Boolean(c.online));
     const statusLabel = c.status || (isOnline ? 'en línea' : 'sin señal');
     const fpsLabel = Number(c.fps ?? 0).toFixed(1);
+    const canManage = Boolean(ROLES[state.currentRole]?.canManageCameras);
+    const recBadge = canManage
+      ? `<button type="button" class="cam-rec-badge ${hasAI ? 'active' : 'inactive'}" data-cam-action="toggle-rec" data-id="${c.id}" title="${hasAI ? 'Reconocimiento Facial ACTIVO. Clic para desactivar' : 'Solo Video (Sin IA). Clic para activar Reconocimiento Facial'}">${hasAI ? 'Reconocimiento' : 'Solo Video'}</button>`
+      : `<span class="cam-rec-badge ${hasAI ? 'active' : 'inactive'}" style="cursor:default;">${hasAI ? 'Reconocimiento' : 'Solo Video'}</span>`;
+    const adminBtns = canManage
+      ? `<button type="button" class="btn sm" data-cam-action="edit" data-id="${c.id}">Editar</button>
+         <button type="button" class="btn sm" data-cam-action="toggle" data-id="${c.id}">${c.enabled ? 'Pausar' : 'Activar'}</button>
+         <button type="button" class="btn sm danger" data-cam-action="delete" data-id="${c.id}">Eliminar</button>`
+      : '';
     return `
       <li><span class="dot ${isOnline ? 'on' : ''}"></span>
         <div class="grow">
           <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:3px;">
             <strong>${esc(c.name)}</strong>
             ${getPriorityBadge(c.priority, c.location)}
-            <button type="button" class="cam-rec-badge ${hasAI ? 'active' : 'inactive'}" data-cam-action="toggle-rec" data-id="${c.id}" title="${hasAI ? 'Reconocimiento Facial ACTIVO. Clic para desactivar' : 'Solo Video (Sin IA). Clic para activar Reconocimiento Facial'}">
-              ${hasAI ? 'Reconocimiento' : 'Solo Video'}
-            </button>
+            ${recBadge}
             ${(prio === 'recepcion' && c.location) ? `<span class="badge-cam-loc" title="Ubicación de instalación">${esc(c.location)}</span>` : ''}
           </div>
           <code>${esc(c.source)}</code><br><small style="color:var(--muted);">${esc(statusLabel)} · ${fpsLabel} FPS</small>
         </div>
         <div class="cam-item-actions">
           <button type="button" class="btn sm" data-cam-action="activity" data-id="${c.id}" title="Ver registro de actividad independiente de esta cámara">Actividad</button>
-          <button type="button" class="btn sm" data-cam-action="edit" data-id="${c.id}">Editar</button>
-          <button type="button" class="btn sm" data-cam-action="toggle" data-id="${c.id}">${c.enabled ? 'Pausar' : 'Activar'}</button>
-          <button type="button" class="btn sm danger" data-cam-action="delete" data-id="${c.id}">Eliminar</button>
+          ${adminBtns}
         </div>
       </li>`;
   }).join('');
@@ -305,12 +310,15 @@ export async function viewCameraActivity(cid) {
     }
   }
 
+  const canManage = Boolean(ROLES[state.currentRole]?.canManageCameras);
   const hasAI = Boolean(cam.face_recognition ?? 1);
   const rBadge = $('#ca-rec-badge');
   rBadge.className = `cam-rec-badge ${hasAI ? 'active' : 'inactive'}`;
   rBadge.textContent = hasAI ? 'Reconocimiento' : 'Solo Video';
-  rBadge.title = hasAI ? 'Reconocimiento Facial ACTIVO. Clic para desactivar' : 'Solo Video (Sin IA). Clic para activar Reconocimiento Facial';
-  rBadge.onclick = () => toggleCamRec(cid);
+  rBadge.title = canManage
+    ? (hasAI ? 'Reconocimiento Facial ACTIVO. Clic para desactivar' : 'Solo Video (Sin IA). Clic para activar Reconocimiento Facial')
+    : 'Modo de la cámara';
+  rBadge.onclick = canManage ? () => toggleCamRec(cid) : null;
 
   $('#ca-status-badge').className = `dot ${cam.status === 'en línea' ? 'on' : ''}`;
   $('#ca-status-text').textContent = `${String(cam.status || '').toUpperCase()} · ${cam.source}`;

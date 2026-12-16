@@ -1,4 +1,6 @@
 """Rutas de WebSocket autenticado, archivos biométricos protegidos y SPA raíz."""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
@@ -17,12 +19,18 @@ async def ws_endpoint(ws: WebSocket):
         await ws.close(code=1008)
         return
     await ws.accept()
-    hub.add(ws)
+    changed = hub.add(ws, user.get("username", ""))
     try:
+        await ws.send_text(json.dumps({"type": "online_users", "users": hub.online_usernames()}))
+        if changed:
+            await hub.broadcast({"type": "online_users", "users": hub.online_usernames()})
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
-        hub.discard(ws)
+        pass
+    finally:
+        if hub.discard(ws):
+            await hub.broadcast({"type": "online_users", "users": hub.online_usernames()})
 
 
 @router.get("/snapshots/{filename}")

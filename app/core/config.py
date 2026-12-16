@@ -39,6 +39,10 @@ SETTINGS = {
     "known_cooldown": 600,       # segundos calculados (10 min)
     "unknown_cooldown_min": 15,  # minutos de espera antes de volver a alertar/reincidencia del mismo desconocido
     "unknown_cooldown": 10,      # segundos antirrebote fallback cuando no hay embedding
+    "analysis_fps": 4.0,         # análisis facial máximo por cámara (FPS) para escalar a 20-30 cámaras
+    "stream_fps": 15.0,          # FPS máximo del stream MJPEG cuando hay espectadores
+    "stream_width": 960,         # ancho máximo del stream MJPEG para ahorrar ancho de banda y CPU
+    "jpeg_quality": 75,          # calidad JPEG del stream MJPEG
 }
 
 if SETTINGS_FILE.exists():

@@ -15,12 +15,12 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/base.css?v=3">
-  <link rel="stylesheet" href="/static/css/components.css?v=3">
-  <link rel="stylesheet" href="/static/css/monitor.css?v=3">
-  <link rel="stylesheet" href="/static/css/views.css?v=3">
-  <link rel="stylesheet" href="/static/css/modals.css?v=3">
-  <link rel="stylesheet" href="/static/css/auth.css?v=3">
+  <link rel="stylesheet" href="/static/css/base.css?v=4">
+  <link rel="stylesheet" href="/static/css/components.css?v=4">
+  <link rel="stylesheet" href="/static/css/monitor.css?v=4">
+  <link rel="stylesheet" href="/static/css/views.css?v=4">
+  <link rel="stylesheet" href="/static/css/modals.css?v=4">
+  <link rel="stylesheet" href="/static/css/auth.css?v=4">
 </head>
 
 <body class="auth-locked">
@@ -81,7 +81,7 @@
             <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
           </div>
           <div>
-            <h2 style="margin: 0; font-size: 1.2rem;">Gestión de Roles y Usuarios</h2>
+            <h2 style="margin: 0; font-size: 1.2rem;">Gestión de Usuarios</h2>
             <small style="color: var(--muted);">Administración de accesos, credenciales y contactos · Sentinel</small>
           </div>
         </div>
@@ -96,13 +96,22 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
+          <button type="button" class="btn" id="btn-open-role-manager">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Roles y Privilegios
+          </button>
           <button type="button" class="btn" id="btn-roles-back">← Volver al panel</button>
         </div>
       </header>
 
-      <div class="roles-screen-grid">
-        <section class="panel roles-form-col">
-          <h3 id="ru-form-title" style="margin: 0 0 14px;">Registrar nuevo usuario</h3>
+      <div class="roles-screen-grid form-collapsed" id="roles-screen-grid">
+        <section class="panel roles-form-col hidden" id="roles-form-panel">
+          <div class="roles-section-head">
+            <h3 id="ru-form-title">Registrar nuevo usuario</h3>
+            <button type="button" class="btn-close-modal" id="btn-ru-close-form" title="Cerrar formulario" aria-label="Cerrar formulario">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
           <input type="hidden" id="ru-edit-id" value="">
           <div class="roles-row-2">
             <label>Nombre
@@ -150,11 +159,100 @@
         </section>
 
         <section class="panel roles-list-col">
-          <h3 style="margin: 0 0 14px;">Usuarios registrados</h3>
+          <div class="roles-section-head">
+            <h3>Usuarios registrados</h3>
+            <button type="button" class="btn primary sm" id="btn-toggle-new-user">+ Nuevo usuario</button>
+          </div>
           <div id="roles-users-list" class="roles-users-list">
             <p class="hint">Cargando…</p>
           </div>
         </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DEDICADA: ROLES Y PRIVILEGIOS -->
+  <div id="role-manager-screen" class="roles-screen hidden">
+    <div class="roles-screen-inner">
+      <header class="roles-screen-header panel">
+        <div class="roles-screen-title">
+          <div class="header-logos">
+            <span class="cvg-logo-wrap"><img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo"></span>
+            <span class="logo-divider"></span>
+            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo">
+          </div>
+          <div>
+            <h2 style="margin: 0; font-size: 1.2rem;">Roles y Privilegios</h2>
+            <small style="color: var(--muted);">Personalización de permisos y jerarquía de acceso · Sentinel</small>
+          </div>
+        </div>
+        <div class="roles-screen-actions">
+          <button type="button" class="btn-theme-toggle" data-theme-toggle
+            title="Cambiar a modo claro" aria-label="Cambiar a modo claro" aria-pressed="false">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button type="button" class="btn primary sm" id="btn-new-role">+ Nuevo rol</button>
+          <button type="button" class="btn" id="btn-role-mgr-back">← Volver a Usuarios</button>
+        </div>
+      </header>
+      <section class="panel">
+        <div id="role-manager-list" class="roles-users-list">
+          <p class="hint">Cargando roles…</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITOR DE ROL -->
+  <div class="modal-backdrop hidden" id="role-editor-modal">
+    <div class="modal panel">
+      <div class="modal-header">
+        <h2 id="re-modal-title">Nuevo rol</h2>
+        <button type="button" class="btn-close-modal" id="btn-re-close" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <input type="hidden" id="re-id" value="">
+      <div class="roles-row-2">
+        <label>Nombre del rol
+          <input type="text" id="re-name" placeholder="Ej. Supervisor">
+        </label>
+        <label>Color distintivo
+          <input type="color" id="re-color" value="#367ec6" class="role-color-input">
+        </label>
+      </div>
+      <div class="role-perms-group">
+        <strong class="role-perms-title">Vistas permitidas</strong>
+        <div class="role-perms-grid">
+          <label class="check"><input type="checkbox" class="re-view-chk" value="monitor" checked> Monitoreo</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="persons"> Trabajadores</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="events"> Registros</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="cameras"> Cámaras</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="requests"> Bandeja de peticiones</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="audit"> Auditoría</label>
+          <label class="check"><input type="checkbox" class="re-view-chk" value="settings"> Ajustes</label>
+        </div>
+      </div>
+      <div class="role-perms-group">
+        <strong class="role-perms-title">Capacidades</strong>
+        <div class="role-perms-grid">
+          <label class="check"><input type="checkbox" id="re-can-enroll"> Registrar trabajadores</label>
+          <label class="check"><input type="checkbox" id="re-can-edit"> Editar trabajadores</label>
+          <label class="check"><input type="checkbox" id="re-can-delete"> Eliminar trabajadores</label>
+          <label class="check"><input type="checkbox" id="re-can-petitions"> Aprobar peticiones</label>
+          <label class="check"><input type="checkbox" id="re-can-cameras"> Gestionar cámaras</label>
+        </div>
+      </div>
+      <div class="msg" id="re-msg"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btn-re-cancel">Cancelar</button>
+        <button type="button" class="btn primary" id="btn-re-save">Guardar rol</button>
       </div>
     </div>
   </div>
@@ -189,7 +287,7 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l4.55-2.27A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.89L15 14"></path><rect x="3" y="6" width="12" height="12" rx="2"></rect></svg>
         <span class="nav-label">Cámaras</span>
       </button>
-      <button type="button" class="nav-btn" data-view="requests" id="nav-requests" title="Peticiones y autorizaciones">
+      <button type="button" class="nav-btn" data-view="requests" id="nav-requests" title="Bandeja de peticiones y autorizaciones">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
         <span class="nav-label">Peticiones</span>
         <span id="badge-requests-count" class="badge-pending-count" style="display:none;">0</span>
@@ -239,7 +337,7 @@
                   </svg>
                 </button>
                 <div class="key-dropdown hidden" id="auth-key-menu" role="menu">
-                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Roles y usuarios</button>
+                  <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Usuarios y roles</button>
                   <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar sesión</button>
                   <div class="key-dropdown-divider" role="separator"></div>
                   <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar sesión</button>
@@ -547,11 +645,14 @@
       <div class="panel">
         <div class="requests-top-bar">
           <h2>Bandeja de Peticiones y Autorizaciones</h2>
-          <div class="requests-filter-tabs">
-            <button type="button" class="req-filter-btn active" data-req-filter="todas">Todas</button>
-            <button type="button" class="req-filter-btn" data-req-filter="pendiente">Pendientes</button>
-            <button type="button" class="req-filter-btn" data-req-filter="aprobada">Aprobadas</button>
-            <button type="button" class="req-filter-btn" data-req-filter="rechazada">Rechazadas</button>
+          <div class="requests-filter-controls">
+            <input type="date" id="req-date-filter" class="req-date-input" title="Filtrar por fecha" aria-label="Filtrar peticiones por fecha">
+            <div class="requests-filter-tabs">
+              <button type="button" class="req-filter-btn active" data-req-filter="todas">Todas</button>
+              <button type="button" class="req-filter-btn" data-req-filter="pendiente">Pendientes</button>
+              <button type="button" class="req-filter-btn" data-req-filter="aprobada">Aprobadas</button>
+              <button type="button" class="req-filter-btn" data-req-filter="rechazada">Rechazadas</button>
+            </div>
           </div>
         </div>
         <div class="table-wrap" style="margin-top: 14px;">
@@ -826,7 +927,7 @@
 
       <div class="modal-actions">
         <button class="btn" id="btn-eu-cancel" type="button">Cancelar</button>
-        <button class="btn primary" id="btn-eu-save" type="button">Registrar en nómina</button>
+        <button class="btn primary" id="btn-eu-save" type="button">Registrar</button>
       </div>
     </div>
   </div>
@@ -973,7 +1074,7 @@
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=15"></script>
+  <script type="module" src="/static/js/main.js?v=16"></script>
 </body>
 
 </html>

@@ -1,4 +1,5 @@
 """Gestión de cámaras: captura, reconocimiento por hilo y registro de eventos."""
+import os
 import random
 import threading
 import time
@@ -18,6 +19,9 @@ GREEN = (80, 220, 120)
 RED = (60, 60, 240)
 _prune_lock = threading.Lock()
 _prune_counter = 0
+# Limita cuántas cámaras ejecutan inferencia ONNX simultáneamente para evitar saturar la CPU.
+_MAX_INFERENCE_WORKERS = max(2, min(6, (os.cpu_count() or 4) // 2))
+_INFERENCE_SEM = threading.BoundedSemaphore(value=_MAX_INFERENCE_WORKERS)
 
 
 def prune_snapshots(max_files: int = SNAPSHOT_MAX_FILES, max_age_days: int = SNAPSHOT_MAX_AGE_DAYS) -> int:
@@ -64,9 +68,12 @@ class CameraWorker:
         self.fps = 0.0
         self.faces_now = []
         self._raw = None
+        self._raw_seq = 0
         self._raw_lock = threading.Lock()
         self._jpeg = None
         self._jpeg_cond = threading.Condition()
+        self._mjpeg_viewers = 0
+        self._viewers_lock = threading.Lock()
         self._last_logged = {}
 
     def start(self):
@@ -130,6 +137,7 @@ class CameraWorker:
                 self.status = "en línea"
                 with self._raw_lock:
                     self._raw = frame
+                    self._raw_seq += 1
                 time.sleep(0.03)
             except Exception:  # noqa: BLE001
                 fails += 1
@@ -181,6 +189,7 @@ class CameraWorker:
                 fails = 0
                 with self._raw_lock:
                     self._raw = frame
+                    self._raw_seq += 1
             cap.release()
             time.sleep(1)
 
@@ -188,21 +197,63 @@ class CameraWorker:
         with self._raw_lock:
             return None if self._raw is None else self._raw.copy()
 
+    def _next_frame(self, last_seq: int):
+        with self._raw_lock:
+            if self._raw is None or self._raw_seq == last_seq:
+                return None, last_seq
+            return self._raw.copy(), self._raw_seq
+
+    def add_viewer(self) -> None:
+        with self._viewers_lock:
+            self._mjpeg_viewers += 1
+
+    def remove_viewer(self) -> None:
+        with self._viewers_lock:
+            self._mjpeg_viewers = max(0, self._mjpeg_viewers - 1)
+
+    def _has_viewers(self) -> bool:
+        with self._viewers_lock:
+            return self._mjpeg_viewers > 0
+
     def _processor(self):
         last_t = time.time()
+        last_seq = -1
+        last_analysis_t = 0.0
+        last_stream_t = 0.0
+        cached_boxes = []
+
         while self.running:
-            frame = self.latest_frame()
-            if frame is None:
-                time.sleep(0.05)
+            cfg = get_settings_snapshot()
+            has_viewers = self._has_viewers()
+            now = time.time()
+            analysis_interval = 1.0 / max(0.5, float(cfg.get("analysis_fps", 4.0)))
+            stream_interval = 1.0 / max(1.0, float(cfg.get("stream_fps", 15.0)))
+
+            need_analysis = self.face_recognition and (now - last_analysis_t >= analysis_interval)
+            need_stream = has_viewers and (now - last_stream_t >= stream_interval)
+
+            if not need_analysis and not need_stream:
+                wait_analysis = (analysis_interval - (now - last_analysis_t)) if self.face_recognition else 0.25
+                wait_stream = (stream_interval - (now - last_stream_t)) if has_viewers else 0.25
+                time.sleep(max(0.02, min(wait_analysis, wait_stream, 0.25)))
                 continue
-            h, w = frame.shape[:2]
-            proc_width = max(160, int(get_settings_snapshot().get("process_width", 640)))
-            scale = proc_width / w if w > proc_width else 1.0
-            small = cv2.resize(frame, None, fx=scale, fy=scale) if scale != 1.0 else frame
-            faces_now = []
-            if self.face_recognition:
+
+            frame, seq = self._next_frame(last_seq)
+            if frame is None:
+                time.sleep(0.03)
+                continue
+            last_seq = seq
+
+            if need_analysis:
+                h, w = frame.shape[:2]
+                proc_width = max(160, int(cfg.get("process_width", 640)))
+                scale = proc_width / w if w > proc_width else 1.0
+                small = cv2.resize(frame, None, fx=scale, fy=scale) if scale != 1.0 else frame
+                faces_now = []
+                new_boxes = []
                 try:
-                    results = self.engine.analyze(small)
+                    with _INFERENCE_SEM:
+                        results = self.engine.analyze(small)
                 except Exception as e:  # noqa: BLE001
                     print(f"[{self.name}] error de análisis: {e}")
                     results = []
@@ -213,22 +264,43 @@ class CameraWorker:
                     known = pid is not None
                     color = GREEN if known else RED
                     label = f"{name} {score:.2f}" if known else "Desconocido"
-                    cv2.rectangle(frame, (x, y), (x + fw, y + fh), color, 2)
-                    (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
-                    cv2.rectangle(frame, (x, y - th - 10), (x + tw + 8, y), color, -1)
-                    cv2.putText(frame, label, (x + 4, y - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                    new_boxes.append((x, y, fw, fh, color, label))
                     faces_now.append({"name": name or "Desconocido", "score": round(score, 3), "known": known})
                     self._maybe_log(frame, (x, y, fw, fh), pid, name, score, known, emb=emb)
 
-            self.faces_now = faces_now
-            now = time.time()
-            self.fps = 0.9 * self.fps + 0.1 * (1.0 / max(now - last_t, 1e-3))
-            last_t = now
-            ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-            if ok:
-                with self._jpeg_cond:
-                    self._jpeg = buf.tobytes()
-                    self._jpeg_cond.notify_all()
+                cached_boxes = new_boxes
+                self.faces_now = faces_now
+                last_analysis_t = time.time()
+                self.fps = 0.9 * self.fps + 0.1 * (1.0 / max(last_analysis_t - last_t, 1e-3))
+                last_t = last_analysis_t
+            elif not self.face_recognition:
+                if self.faces_now:
+                    self.faces_now = []
+                cached_boxes = []
+
+            if has_viewers and (time.time() - last_stream_t >= stream_interval):
+                disp = frame
+                if cached_boxes:
+                    for x, y, fw, fh, color, label in cached_boxes:
+                        cv2.rectangle(disp, (x, y), (x + fw, y + fh), color, 2)
+                        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+                        cv2.rectangle(disp, (x, y - th - 10), (x + tw + 8, y), color, -1)
+                        cv2.putText(disp, label, (x + 4, y - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                max_sw = max(320, int(cfg.get("stream_width", 960)))
+                dw = disp.shape[1]
+                if dw > max_sw:
+                    s_scale = max_sw / dw
+                    disp = cv2.resize(disp, None, fx=s_scale, fy=s_scale, interpolation=cv2.INTER_AREA)
+                q = max(30, min(95, int(cfg.get("jpeg_quality", 75))))
+                ok, buf = cv2.imencode(".jpg", disp, [cv2.IMWRITE_JPEG_QUALITY, q])
+                if ok:
+                    with self._jpeg_cond:
+                        self._jpeg = buf.tobytes()
+                        self._jpeg_cond.notify_all()
+                last_stream_t = time.time()
+                if not self.face_recognition:
+                    self.fps = 0.9 * self.fps + 0.1 * (1.0 / max(last_stream_t - last_t, 1e-3))
+                    last_t = last_stream_t
 
     def _maybe_log(self, frame, box, pid, name, score, known, emb=None):
         now = time.time()

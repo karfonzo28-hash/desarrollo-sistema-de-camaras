@@ -101,6 +101,8 @@
   gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 14px;
 }
 .requests-top-bar h2 { margin: 0; }
+.requests-filter-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.req-date-input { height: 34px; padding: 5px 10px; font-size: .82rem; border-radius: 8px; }
 .requests-filter-tabs {
   display: inline-flex; gap: 4px; background: var(--surface-subtle);
   padding: 4px; border-radius: 10px; border: 1px solid var(--border);

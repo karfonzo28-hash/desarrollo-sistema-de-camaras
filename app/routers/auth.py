@@ -42,7 +42,8 @@ async def auth_login(payload: LoginIn, request: Request, response: Response):
     )
 
     rol_code = matched_user["rol"]
-    rol_label = ROLE_DISPLAY.get(rol_code, rol_code)
+    role_obj = db.get_role_by_slug(rol_code)
+    rol_label = role_obj["name"] if role_obj else ROLE_DISPLAY.get(rol_code, rol_code)
     full_name = f"{matched_user['nombre']} {matched_user['apellido']}".strip() or matched_user["username"]
     db.add_auditoria(rol_label, full_name, "Inicio de sesión", f"Autenticación exitosa (@{matched_user['username']}) como {rol_label}")
     await hub.broadcast({"type": "new_audit"})
