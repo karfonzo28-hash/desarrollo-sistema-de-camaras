@@ -4,22 +4,14 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Datos en tiempo de ejecución, secretos locales y modelos ONNX
+# Datos en tiempo de ejecución y modelos ONNX
 data/vigilancia.db*
 data/faces/
 data/snapshots/
 data/models/
 data/settings.json
-data/.session_secret
 
-# Grafo local, caches de pruebas y entorno
+# Grafo local y entorno
 graphify-out/
-.pytest_cache/
-.ruff_cache/
 .env
 *.log
-
-# AIEF personal local (evita mezclar el AIEF propio con el del repo)
-context/
-.aief-local/
-AIEF_LOCAL.md

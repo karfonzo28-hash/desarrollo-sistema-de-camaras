@@ -6,12 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vigilancia Facial · Centro de Monitoreo</title>
   <meta name="description" content="Panel de monitoreo con reconocimiento facial en tiempo real para cámaras IP.">
-  <link rel="stylesheet" href="/static/css/base.css?v=1">
-  <link rel="stylesheet" href="/static/css/components.css?v=1">
-  <link rel="stylesheet" href="/static/css/monitor.css?v=1">
-  <link rel="stylesheet" href="/static/css/views.css?v=1">
-  <link rel="stylesheet" href="/static/css/modals.css?v=1">
-  <link rel="stylesheet" href="/static/css/auth.css?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css?v=14">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('sentinel_theme');
+        document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
 </head>
 
 <body class="auth-locked">
@@ -30,7 +39,7 @@
       <div class="auth-gate-brand">
         <div class="brand-logo"><span></span></div>
         <div>
-          <h2>Sentinel</h2>
+          <h2>Sis-VisorIA</h2>
         </div>
       </div>
       <p class="hint auth-gate-hint">Ingrese su nombre de usuario y contraseña para entrar al sistema.</p>
@@ -43,6 +52,9 @@
         <input type="password" id="gate-password" placeholder="Ingrese su contraseña"
           style="width: 100%; margin-top: 4px;" autocomplete="current-password">
       </label>
+      <small style="color: var(--muted); font-size: 0.72rem; display: block; margin-top: 4px;">Pista de acceso: usuario
+        <code style="color: var(--accent);">admin1</code> · clave <code
+          style="color: var(--accent);">admin</code></small>
 
       <div class="msg" id="gate-msg" style="margin-top: 10px;"></div>
 
@@ -71,7 +83,6 @@
             <span class="theme-icon" aria-hidden="true">☀️</span>
             <span class="theme-label">Claro</span>
           </button>
-          <button type="button" class="btn" id="btn-open-role-manager">🛡️ Roles y Privilegios</button>
           <button type="button" class="btn" id="btn-roles-back">← Volver al panel principal</button>
         </div>
       </header>
@@ -103,24 +114,34 @@
           </label>
           <div class="roles-row-2">
             <label>Teléfono
-              <input type="tel" id="ru-telefono" placeholder="Ej. 0414-0000000">
+              <input type="tel" id="ru-telefono" placeholder="Ej. 04249613789">
             </label>
             <label>Correo (opcional)
               <input type="email" id="ru-correo" placeholder="correo@alcasa.com">
             </label>
           </div>
-          <label>Contraseña (mín. 6 caracteres; admite letras, números y símbolos)
-            <input type="password" id="ru-password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+          <label>Contraseña (alfanumérica, mín. 4–8 caracteres)
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="password" id="ru-password" placeholder="Solo letras y números" autocomplete="new-password"
+                style="flex: 1;">
+              <button type="button" class="btn sm toggle-pw-btn" data-target="ru-password"
+                style="white-space: nowrap;">Mostrar</button>
+            </div>
           </label>
           <div class="pw-strength-wrap">
             <div class="pw-strength-track">
               <div class="pw-strength-fill" id="ru-strength-bar"></div>
             </div>
-            <small id="ru-strength-label" class="pw-strength-text">Seguridad: — (mínimo 6 caracteres)</small>
+            <small id="ru-strength-label" class="pw-strength-text">Seguridad: — (alfanumérica, mín. 4
+              caracteres)</small>
           </div>
           <label>Confirmar contraseña
-            <input type="password" id="ru-password-confirm" placeholder="Repita la contraseña"
-              autocomplete="new-password">
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <input type="password" id="ru-password-confirm" placeholder="Repita la contraseña"
+                autocomplete="new-password" style="flex: 1;">
+              <button type="button" class="btn sm toggle-pw-btn" data-target="ru-password-confirm"
+                style="white-space: nowrap;">Mostrar</button>
+            </div>
           </label>
           <div class="msg" id="ru-msg" style="margin-top: 8px;"></div>
           <div class="modal-actions" style="margin-top: 14px;">
@@ -130,10 +151,15 @@
         </section>
 
         <section class="panel roles-list-col">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+          <div class="roles-list-header">
             <h3 style="font-size: 1.02rem; margin: 0;">Usuarios registrados</h3>
-            <button type="button" class="btn primary sm" id="btn-toggle-new-user">+ Nuevo usuario</button>
+            <div class="roles-list-toolbar">
+              <input type="text" id="ru-search" placeholder="Buscar por nombre..." autocomplete="off"
+                style="width: 210px; max-width: 100%; padding: 6px 10px; font-size: 0.82rem;">
+              <button type="button" class="btn primary-inline sm btn-add-user" id="btn-ru-open-form" title="Registrar nuevo usuario">+ Nuevo usuario</button>
+            </div>
           </div>
+          <div class="msg" id="ru-list-msg" style="margin: 0 0 10px; min-height: 0;"></div>
           <div id="roles-users-list" class="roles-users-list">
             <p class="hint">Cargando…</p>
           </div>
@@ -142,86 +168,164 @@
     </div>
   </div>
 
-  <!-- PANTALLA DEDICADA: ROLES Y PRIVILEGIOS -->
+  <!-- PANTALLA DEDICADA: ROLES Y PRIVILEGIOS (SOLO ADMINISTRADOR) -->
   <div id="role-manager-screen" class="roles-screen hidden">
     <div class="roles-screen-inner">
       <header class="roles-screen-header panel">
         <div class="roles-screen-title">
+          <div class="header-logos" style="padding: 4px 10px;">
+            <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo" style="height:32px;">
+            <span class="logo-divider" style="height:24px;"></span>
+            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" style="height:32px;">
+          </div>
           <div>
             <h2 style="margin: 0; font-size: 1.25rem;">Roles y Privilegios</h2>
-            <small style="color: var(--muted);">Personalización de permisos y jerarquía de acceso · Sentinel</small>
+            <small style="color: var(--muted);">Jerarquía de roles, permisos y creación de nuevos perfiles · Sentinel</small>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
-          <button type="button" class="btn primary sm" id="btn-new-role">+ Nuevo rol</button>
-          <button type="button" class="btn" id="btn-role-mgr-back">← Volver a Usuarios</button>
+          <button type="button" class="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+            <span class="theme-icon" aria-hidden="true">☀️</span>
+            <span class="theme-label">Claro</span>
+          </button>
+          <button type="button" class="btn" id="btn-rm-back">← Volver al panel principal</button>
         </div>
       </header>
-      <section class="panel">
-        <div id="role-manager-list" class="roles-users-list">
-          <p class="hint">Cargando roles…</p>
+
+      <section class="panel rm-panel">
+        <div class="rm-toolbar">
+          <div class="rm-search-wrap">
+            <span class="rm-search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="rm-search" placeholder="Buscar roles" autocomplete="off">
+          </div>
+          <button type="button" class="btn rm-create-btn" id="btn-rm-create">Crear rol</button>
+        </div>
+        <p class="rm-subtitle">Los usuarios se organizan según la jerarquía del rol en esta lista (Administrador siempre es el más alto). Arrastra los roles para reordenarlos.</p>
+        <div class="msg" id="rm-msg" style="margin: 0 0 10px; min-height: 0;"></div>
+
+        <div class="rm-table-head">
+          <span>Roles – <span id="rm-count">0</span></span>
+          <span class="rm-head-members">Miembros</span>
+          <span class="rm-head-actions"></span>
+        </div>
+        <div id="rm-list" class="rm-list">
+          <p class="hint">Cargando…</p>
         </div>
       </section>
     </div>
   </div>
 
-  <!-- MODAL: EDITOR DE ROL -->
+  <!-- MODAL: CREAR / EDITAR ROL Y PRIVILEGIOS -->
   <div class="modal-backdrop hidden" id="role-editor-modal">
-    <div class="modal panel" style="max-width: 520px;">
+    <div class="modal panel" style="max-width: 540px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h2 id="re-modal-title" style="font-size: 1.15rem; margin: 0;">Nuevo rol</h2>
-        <button type="button" class="btn-close-modal" id="btn-re-close" style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
+        <h2 id="re-modal-title" style="font-size: 1.15rem; margin: 0;">Crear rol</h2>
+        <button type="button" class="btn-close-modal" id="btn-re-close"
+          style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
       </div>
-      <input type="hidden" id="re-id" value="">
-      <div class="roles-row-2">
-        <label>Nombre del rol
-          <input type="text" id="re-name" placeholder="Ej. Supervisor">
+      <input type="hidden" id="re-edit-id" value="">
+
+      <div class="roles-row-2" style="align-items: end;">
+        <label style="margin-bottom: 10px;">Nombre del rol
+          <input type="text" id="re-name" placeholder="Ej. Supervisor de Planta" maxlength="40">
         </label>
-        <label>Color distintivo
-          <input type="color" id="re-color" value="#38bdf8" style="height: 38px; padding: 3px;">
+        <label style="margin-bottom: 10px;">Color identificador
+          <div class="re-color-row">
+            <input type="color" id="re-color" value="#38bdf8" class="re-color-input">
+            <div class="re-swatches" id="re-swatches">
+              <button type="button" class="re-swatch" data-color="#facc15" style="background:#facc15" title="Dorado"></button>
+              <button type="button" class="re-swatch" data-color="#a855f7" style="background:#a855f7" title="Púrpura"></button>
+              <button type="button" class="re-swatch" data-color="#38bdf8" style="background:#38bdf8" title="Azul"></button>
+              <button type="button" class="re-swatch" data-color="#22c55e" style="background:#22c55e" title="Verde"></button>
+              <button type="button" class="re-swatch" data-color="#f97316" style="background:#f97316" title="Naranja"></button>
+              <button type="button" class="re-swatch" data-color="#ef4444" style="background:#ef4444" title="Rojo"></button>
+            </div>
+          </div>
         </label>
       </div>
-      <div style="margin-top: 12px;">
-        <strong style="font-size: 0.85rem; display: block; margin-bottom: 6px;">Vistas permitidas</strong>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.84rem;">
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="monitor" checked> Monitoreo</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="persons"> Trabajador</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="events"> Registros</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="cameras"> Cámaras</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="requests"> Bandeja de peticiones</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="audit"> Auditoría</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" class="re-view-chk" value="settings"> Ajustes</label>
+
+      <div id="re-admin-note" class="hint hidden" style="margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-input);">
+        🔒 El rol <strong>Administrador</strong> mantiene todos los privilegios activos y ocupa siempre el nivel jerárquico más alto.
+      </div>
+
+      <div class="re-perm-section">
+        <div class="re-perm-title">Vistas permitidas en el panel</div>
+        <div class="re-perm-grid">
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="monitor"> Monitoreo en vivo</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="persons"> Trabajadores</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="events"> Registros</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="cameras"> Cámaras</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="requests"> Bandeja de peticiones</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="audit"> Auditoría</label>
+          <label class="re-check"><input type="checkbox" class="re-view-chk" value="settings"> Ajustes del sistema</label>
         </div>
       </div>
-      <div style="margin-top: 12px;">
-        <strong style="font-size: 0.85rem; display: block; margin-bottom: 6px;">Capacidades</strong>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.84rem;">
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-enroll"> Registrar trabajadores</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-edit"> Editar trabajadores</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-delete"> Eliminar trabajadores</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-petitions"> Aprobar peticiones</label>
-          <label style="flex-direction: row; align-items: center; gap: 8px;"><input type="checkbox" id="re-can-cameras"> Gestionar cámaras</label>
+
+      <div class="re-perm-section">
+        <div class="re-perm-title">Privilegios de acción (qué puede hacer y qué no)</div>
+        <div class="re-perm-list">
+          <label class="re-check"><input type="checkbox" id="re-perm-enroll"> Registrar nuevos trabajadores</label>
+          <label class="re-check"><input type="checkbox" id="re-perm-edit"> Editar trabajadores directamente (sin petición)</label>
+          <label class="re-check"><input type="checkbox" id="re-perm-delete"> Eliminar trabajadores directamente (sin petición)</label>
+          <label class="re-check"><input type="checkbox" id="re-perm-petitions"> Aprobar o rechazar peticiones</label>
+          <label class="re-check"><input type="checkbox" id="re-perm-cameras"> Gestionar cámaras (crear, editar, eliminar, detectar)</label>
         </div>
       </div>
-      <div class="msg" id="re-msg" style="margin-top: 10px;"></div>
+
+      <div class="msg" id="re-msg" style="margin-top: 8px;"></div>
       <div class="modal-actions" style="margin-top: 14px;">
         <button type="button" class="btn" id="btn-re-cancel">Cancelar</button>
-        <button type="button" class="btn primary" id="btn-re-save">Guardar rol</button>
+        <button type="button" class="btn primary-inline" id="btn-re-save">Guardar rol</button>
       </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DEDICADA: MIEMBROS DE UN ROL -->
+  <div id="role-members-screen" class="roles-screen hidden">
+    <div class="roles-screen-inner">
+      <header class="roles-screen-header panel">
+        <div class="roles-screen-title">
+          <div class="header-logos" style="padding: 4px 10px;">
+            <img src="/static/cvg_logo.png" alt="Logo CVG" class="inst-logo cvg-logo" style="height:32px;">
+            <span class="logo-divider" style="height:24px;"></span>
+            <img src="/static/alcasa_logo.jpg" alt="Logo CVG Alcasa" class="inst-logo alcasa-logo" style="height:32px;">
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="rmm-shield" class="rm-shield" style="color:#38bdf8; background:#38bdf822;">🛡️</span>
+            <div>
+              <h2 id="rmm-title" style="margin: 0; font-size: 1.25rem;">Miembros del rol</h2>
+              <small id="rmm-subtitle" style="color: var(--muted);">0 usuarios asignados</small>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" class="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+            <span class="theme-icon" aria-hidden="true">☀️</span>
+            <span class="theme-label">Claro</span>
+          </button>
+          <button type="button" class="btn" id="btn-rmm-back">← Volver a Roles</button>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div id="rmm-list" class="roles-users-list" style="max-height: none;">
+          <p class="hint">Cargando…</p>
+        </div>
+      </section>
     </div>
   </div>
 
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-logo"><span></span></div>
-      <div><strong>Sentinel</strong></div>
+      <div><strong>Sis-VisorIA</strong></div>
     </div>
     <nav>
       <button type="button" class="nav-btn active" data-view="monitor" id="nav-monitor">Monitoreo</button>
-      <button type="button" class="nav-btn" data-view="persons" id="nav-persons">Trabajador</button>
+      <button type="button" class="nav-btn" data-view="persons" id="nav-persons">Trabajadores</button>
       <button type="button" class="nav-btn" data-view="events" id="nav-events">Registros</button>
       <button type="button" class="nav-btn" data-view="cameras" id="nav-cameras">Cámaras</button>
-      <button type="button" class="nav-btn" data-view="requests" id="nav-requests">Bandeja de peticiones <span
+      <button type="button" class="nav-btn" data-view="requests" id="nav-requests"> Peticiones <span
           id="badge-requests-count" class="badge-pending-count" style="display:none;">0</span></button>
       <button type="button" class="nav-btn" data-view="audit" id="nav-audit">Auditoría</button>
       <button type="button" class="nav-btn" data-view="settings" id="nav-settings">Ajustes</button>
@@ -234,7 +338,7 @@
       <div class="topbar-header">
         <h1 id="view-title">Monitoreo en vivo</h1>
         <div class="topbar-right">
-          <button type="button" class="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
+          <button type="button" class="btn-theme-toggle" id="btn-theme-toggle" data-theme-toggle title="Cambiar a modo claro" aria-label="Cambiar tema">
             <span class="theme-icon" aria-hidden="true">☀️</span>
             <span class="theme-label">Claro</span>
           </button>
@@ -246,13 +350,17 @@
               </div>
             </div>
             <div class="user-role-controls">
+              <select id="user-role-selector" class="role-selector" title="Cambiador rápido de rol para pruebas">
+                <option value="admin">Administrador</option>
+                <option value="analista">Analista</option>
+                <option value="operador">Operador</option>
+              </select>
               <div class="key-menu-wrap" id="key-menu-wrap">
                 <button type="button" class="btn-login-key" id="btn-open-login" title="Opciones de sesión"
                   aria-haspopup="true" aria-expanded="false">🔑</button>
                 <div class="key-dropdown hidden" id="auth-key-menu" role="menu">
                   <button type="button" class="key-dropdown-item" id="menu-roles" role="menuitem">Usuarios</button>
-                  <button type="button" class="key-dropdown-item" id="menu-open-login" role="menuitem">Iniciar / Cambiar
-                    sesión</button>
+                  <button type="button" class="key-dropdown-item" id="menu-role-manager" role="menuitem">Roles</button>
                   <button type="button" class="key-dropdown-item danger" id="menu-logout" role="menuitem">Cerrar
                     sesión</button>
                 </div>
@@ -272,7 +380,7 @@
         <div class="stat"><span id="st-persons">0</span><small>Trabajadores</small></div>
         <div class="stat"><span id="st-events">0</span><small>Eventos 24h</small></div>
         <div class="stat danger"><span id="st-unknown">0</span><small>Desconocidos 24h</small></div>
-        <div class="stat warning" title="Sujetos desconocidos que reincidieron tras el tiempo de espera configurado"><span
+        <div class="stat warning" title="Sujetos desconocidos que reincidieron en la ventana de 15 a 20 minutos"><span
             id="st-reincident">0</span><small>Reincidentes</small></div>
       </div>
     </header>
@@ -345,7 +453,16 @@
           <div class="msg" id="p-msg"></div>
         </div>
         <div class="panel">
-          <h2>Trabajadores registrados</h2>
+          <div class="row-between" style="align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <h2 style="margin: 0;">Trabajadores registrados</h2>
+            <span id="person-count-badge" class="badge-cam-count">0 trabajadores</span>
+          </div>
+          <div class="cam-search-wrap" style="margin-bottom: 14px;">
+            <input type="text" id="person-search-input" placeholder="Buscar por nombre o número de ficha..."
+              autocomplete="off" style="width: 100%; padding-left: 14px;">
+            <button type="button" id="person-search-clear" class="btn-clear-search" title="Limpiar búsqueda"
+              style="display: none;">✕</button>
+          </div>
           <div class="person-grid" id="person-grid"></div>
         </div>
       </div>
@@ -380,20 +497,20 @@
         <div id="ev-body-att-wrap">
           <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
             <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-total" style="font-size: 1.1rem; font-weight: 700; color: #38bdf8;">0</span>
+              style="background: var(--surface-input); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
+              <span id="st-att-total" style="font-size: 1.1rem; font-weight: 700; color: var(--accent);">0</span>
               <small style="display: block; color: var(--muted); font-size: .72rem;">Trabajadores registrados
                 hoy</small>
             </div>
             <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-extended" style="font-size: 1.1rem; font-weight: 700; color: #fbbf24;">0</span>
+              style="background: var(--surface-input); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
+              <span id="st-att-extended" style="font-size: 1.1rem; font-weight: 700; color: #f59e0b;">0</span>
               <small style="display: block; color: var(--muted); font-size: .72rem;">Extensiones de jornada (ej. A ➔
                 B)</small>
             </div>
             <div class="stat"
-              style="background: hsla(225 30% 10% / .5); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
-              <span id="st-att-salidos" style="font-size: 1.1rem; font-weight: 700; color: #34d399;">0</span>
+              style="background: var(--surface-input); padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border);">
+              <span id="st-att-salidos" style="font-size: 1.1rem; font-weight: 700; color: var(--ok);">0</span>
               <small style="display: block; color: var(--muted); font-size: .72rem;">Salidas confirmadas
                 (Recepción)</small>
             </div>
@@ -449,10 +566,10 @@
             <label>Identificación por color
               <select id="c-priority">
                 <option value="recepcion">Recepción (Central Entrada/Salida)</option>
-                <option value="baja">🟢 Verde</option>
-                <option value="media" selected>🟡 Amarillo</option>
-                <option value="alta">🟠 Naranja</option>
-                <option value="critica">🔴 Rojo</option>
+                <option value="baja">🟢 </option>
+                <option value="media" selected>🟡</option>
+                <option value="alta">🟠</option>
+                <option value="critica">🔴</option>
               </select>
             </label>
             <label>Ubicación / Referencia
@@ -487,17 +604,17 @@
                 <div class="prio-chip-group">
                   <button type="button" class="prio-chip active" data-prio="todas">Todas</button>
                   <button type="button" class="prio-chip prio-recepcion" data-prio="recepcion">Recepción</button>
-                  <button type="button" class="prio-chip prio-baja" data-prio="baja">🟢 Verde</button>
-                  <button type="button" class="prio-chip prio-media" data-prio="media">🟡 Amarillo</button>
-                  <button type="button" class="prio-chip prio-alta" data-prio="alta">🟠 Naranja</button>
-                  <button type="button" class="prio-chip prio-critica" data-prio="critica">🔴 Rojo</button>
+                  <button type="button" class="prio-chip prio-baja" data-prio="baja">🟢</button>
+                  <button type="button" class="prio-chip prio-media" data-prio="media">🟡</button>
+                  <button type="button" class="prio-chip prio-alta" data-prio="alta">🟠</button>
+                  <button type="button" class="prio-chip prio-critica" data-prio="critica">🔴</button>
                 </div>
               </div>
             </div>
 
             <ul class="cam-list" id="cam-list"></ul>
             <div id="cam-empty-filter" class="cam-empty-filter" style="display: none;">
-              <span>🔍 No se encontraron cámaras con los filtros aplicados.</span>
+              <span>No se encontraron cámaras con los filtros aplicados.</span>
             </div>
           </div>
 
@@ -517,7 +634,7 @@
                 <button type="button" class="btn primary sm" id="btn-discover-cams">Buscar cámaras en red</button>
               </div>
             </div>
-            <div class="table-wrap" style="overflow-x: auto;">
+            <div class="table-wrap" style="overflow-x:auto">
               <table class="discover-table">
                 <thead>
                   <tr>
@@ -551,19 +668,27 @@
       </div>
     </section>
 
-    <!-- PETICIONES / AUTORIZACIONES (Solo Administrador) -->
+    <!-- BANDEJA DE PETICIONES -->
     <section class="view" id="view-requests">
       <div class="panel">
         <div class="requests-top-bar">
           <div>
-            <h2>Bandeja de Peticiones y Autorizaciones</h2>
+            <h2> Bandeja de peticiones</h2>
           </div>
           <div class="requests-filter-tabs">
-            <input type="date" id="req-date-filter" title="Filtrar por fecha" style="padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-input); color: var(--text); font-size: 0.82rem;">
             <button type="button" class="req-filter-btn active" data-req-filter="todas">Todas</button>
             <button type="button" class="req-filter-btn" data-req-filter="pendiente">Pendientes</button>
             <button type="button" class="req-filter-btn" data-req-filter="aprobada">Aprobadas</button>
             <button type="button" class="req-filter-btn" data-req-filter="rechazada">Rechazadas</button>
+          </div>
+        </div>
+        <div class="audit-filters-bar" style="margin-top: 12px;">
+          <label class="audit-filter-item">
+            <span>Fecha (Día / Mes / Año)</span>
+            <input type="date" id="req-date-filter">
+          </label>
+          <div class="audit-filter-actions">
+            <button type="button" class="btn sm" id="btn-req-date-clear">Limpiar fecha</button>
           </div>
         </div>
         <div class="table-wrap" style="margin-top: 14px;">
@@ -627,7 +752,7 @@
             <input type="text" id="audit-search" placeholder="Buscar acción, usuario o detalle...">
           </label>
           <div class="audit-filter-actions">
-            <button type="button" class="btn primary-inline sm" id="btn-audit-search">🔍 Buscar</button>
+            <button type="button" class="btn primary-inline sm" id="btn-audit-search">Buscar</button>
             <button type="button" class="btn sm" id="btn-audit-clear">Limpiar</button>
           </div>
         </div>
@@ -648,7 +773,7 @@
             </tbody>
           </table>
           <div id="auditoria-empty" class="cam-empty-filter" style="display: none; padding: 30px;">
-            <span>📭 No hay registros de auditoría para los filtros seleccionados.</span>
+            <span> No hay registros de auditoría para los filtros seleccionados.</span>
           </div>
         </div>
       </div>
@@ -779,12 +904,12 @@
       <div class="eu-source-selector" style="margin-bottom: 14px;">
         <div class="tabs" style="margin-bottom: 10px;">
           <button type="button" class="tab active" id="tab-eu-snap">Captura de cámara</button>
-          <button type="button" class="tab" id="tab-eu-file">Cargar foto (Carnet / Archivo)</button>
+          <button type="button" class="tab" id="tab-eu-file">Cargar foto (Carnet/Archivo)</button>
         </div>
 
         <!-- Opción A: Captura tomada por la cámara -->
         <div id="eu-panel-snap"
-          style="display: flex; gap: 14px; align-items: center; background: hsla(225 30% 10% / .6); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);">
+          style="display: flex; gap: 14px; align-items: center; background: var(--surface-input); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);">
           <img id="eu-preview-img" src="" alt="Captura"
             style="width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 2px solid var(--accent); flex-shrink: 0;">
           <div style="min-width: 0;">
@@ -798,7 +923,7 @@
 
         <!-- Opción B: Subir foto nítida / carnet -->
         <div id="eu-panel-file"
-          style="display: none; background: hsla(225 30% 10% / .6); padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--accent);">
+          style="display: none; background: var(--surface-input); padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--accent);">
           <div style="display: flex; gap: 14px; align-items: center;">
             <div id="eu-file-preview-wrap"
               style="width: 72px; height: 72px; border-radius: 10px; border: 2px solid #a855f7; overflow: hidden; background: #000; flex-shrink: 0; display: none;">
@@ -879,6 +1004,9 @@
         <input type="password" id="login-password" placeholder="Ingrese contraseña"
           style="width: 100%; margin-top: 4px;" autocomplete="current-password">
       </label>
+      <small style="color: var(--muted); font-size: 0.72rem; display: block; margin-top: 4px;">Pista de acceso: usuario
+        <code style="color: var(--accent);">admin1</code> · clave <code
+          style="color: var(--accent);">admin</code></small>
 
       <div class="msg" id="login-msg" style="margin-top: 10px;"></div>
 
@@ -936,7 +1064,7 @@
       <label style="margin-top: 10px;">Motivo o justificación de la modificación <span
           style="color:var(--danger)">*</span>
         <textarea id="arm-motivo" rows="2" placeholder="Explique por qué se solicitan estos cambios..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:var(--surface-input); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
       </label>
 
       <div class="msg" id="arm-msg" style="margin-top: 8px;"></div>
@@ -973,7 +1101,7 @@
 
       <label>Motivo de la eliminación / desincorporación <span style="color:var(--danger)">*</span>
         <textarea id="adm-motivo" rows="2" placeholder="Ej. Egreso de la empresa, traslado o duplicado..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:var(--surface-input); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
       </label>
 
       <div class="msg" id="adm-msg" style="margin-top: 8px;"></div>
@@ -990,7 +1118,7 @@
     <div class="modal panel" style="max-width: 440px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
         <h2 style="font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <span>🔍</span> Solicitar Revisión de Desconocido
+          Solicitar Revisión de Desconocido
         </h2>
         <button type="button" class="btn-close-modal" id="btn-orm-close"
           style="background:none; border:none; color:var(--muted); font-size:1.2rem; cursor:pointer;">✕</button>
@@ -999,7 +1127,7 @@
         evalúe esta captura y determine si procede su registro en nómina o verificación de seguridad.</p>
 
       <div
-        style="display: flex; gap: 12px; align-items: center; background: hsla(225 30% 10% / .6); padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px;">
+        style="display: flex; gap: 12px; align-items: center; background: var(--surface-input); padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px;">
         <img id="orm-preview-img" src="" alt="Captura"
           style="width: 58px; height: 58px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border);">
         <div style="font-size: 0.8rem; line-height: 1.4;">
@@ -1016,19 +1144,19 @@
       <label>Motivo u observaciones para el Administrador <span style="color:var(--danger)">*</span>
         <textarea id="orm-motivo" rows="2"
           placeholder="Ej. Persona no identificada en área restringida, verificar si es nuevo ingreso..."
-          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:hsla(225 30% 10% / .6); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+          style="width:100%; margin-top:4px; font-size:0.85rem; border-radius:6px; background:var(--surface-input); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
       </label>
 
       <div class="msg" id="orm-msg" style="margin-top: 8px;"></div>
 
       <div class="modal-actions" style="margin-top: 16px;">
         <button class="btn" id="btn-orm-cancel" type="button">Cancelar</button>
-        <button class="btn primary-inline" id="btn-orm-submit" type="button">📬 Notificar al Administrador</button>
+        <button class="btn primary-inline" id="btn-orm-submit" type="button"> Notificar al Administrador</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/static/js/main.js?v=13"></script>
+  <script src="/static/app.js?v=20"></script>
 </body>
 
 </html>

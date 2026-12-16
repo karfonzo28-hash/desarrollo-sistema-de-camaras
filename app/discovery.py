@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import ipaddress
 import re
 import socket
-import threading
 import time
 import uuid
 import xml.etree.ElementTree as ET
@@ -11,24 +10,6 @@ import xml.etree.ElementTree as ET
 
 SADP_MCAST_ADDR = ("239.255.255.250", 37020)
 ONVIF_MCAST_ADDR = ("239.255.255.250", 3702)
-MAX_XML_BYTES = 65536
-
-_discover_lock = threading.Lock()
-_discover_cache: dict[bool, tuple[float, dict]] = {}
-DISCOVER_CACHE_TTL = 5.0
-
-
-def _safe_xml_fromstring(text: str) -> ET.Element | None:
-    """Parsea XML UDP bloqueando DOCTYPE/ENTITY (mitigación XXE/Billion Laughs)."""
-    if not text or len(text) > MAX_XML_BYTES:
-        return None
-    upper = text.upper()
-    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
-        return None
-    try:
-        return ET.fromstring(text)
-    except ET.ParseError:
-        return None
 
 
 def _xml_text(root: ET.Element, tag_name: str) -> str:
@@ -49,29 +30,22 @@ def _build_rtsp_template(ip: str, vendor: str = "", rtsp_port: int = 554) -> str
 
 
 def _get_local_ipv4s() -> list[str]:
-    """Devuelve IPs locales priorizando la interfaz de salida principal sobre interfaces virtuales/Docker."""
-    ordered: list[str] = []
-    seen: set[str] = set()
+    ips = set()
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
-        primary = s.getsockname()[0]
+        ips.add(s.getsockname()[0])
         s.close()
-        if primary and not primary.startswith(("127.", "169.254.")):
-            ordered.append(primary)
-            seen.add(primary)
     except OSError:
         pass
-    extras = set()
     try:
         for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             ip = info[4][0]
-            if not ip.startswith(("127.", "169.254.")) and ip not in seen:
-                extras.add(ip)
+            if not ip.startswith("127.") and not ip.startswith("169.254."):
+                ips.add(ip)
     except OSError:
         pass
-    ordered.extend(sorted(extras))
-    return ordered
+    return sorted(ips)
 
 
 def discover_sadp(timeout: float = 1.8) -> list[dict]:
@@ -100,8 +74,9 @@ def discover_sadp(timeout: float = 1.8) -> list[dict]:
             except OSError:
                 break
             text = data.decode("utf-8", errors="ignore").strip()
-            root = _safe_xml_fromstring(text)
-            if root is None:
+            try:
+                root = ET.fromstring(text)
+            except ET.ParseError:
                 continue
 
             ip = _xml_text(root, "IPv4Address") or addr[0]
@@ -151,7 +126,7 @@ def discover_onvif(timeout: float = 1.8) -> list[dict]:
         'xmlns:dn="http://www.onvif.org/ver10/network/wsdl">'
         "<e:Header>"
         f"<w:MessageID>{msg_id}</w:MessageID>"
-        "<w:To e:mustUnderstand=\"true\">urn:schemas-xmlsoap-org:ws:2005:04/discovery</w:To>"
+        "<w:To e:mustUnderstand=\"true\">urn:schemas-xmlsoap-org:ws:2005:04:discovery</w:To>"
         "<w:Action a:mustUnderstand=\"true\" xmlns:a=\"http://schemas.xmlsoap.org/ws/2004/08/addressing\">"
         "http://schemas.xmlsoap.org/ws/2005/04/discovery/Probe</w:Action>"
         "</e:Header>"
@@ -177,8 +152,9 @@ def discover_onvif(timeout: float = 1.8) -> list[dict]:
             except OSError:
                 break
             text = data.decode("utf-8", errors="ignore").strip()
-            root = _safe_xml_fromstring(text)
-            if root is None:
+            try:
+                root = ET.fromstring(text)
+            except ET.ParseError:
                 continue
 
             xaddrs = _xml_text(root, "XAddrs")
@@ -243,6 +219,7 @@ def _probe_host_ports(ip: str, timeout: float = 0.28) -> dict | None:
         finally:
             s.close()
 
+    # Solo reportar si expone RTSP (554) o puertos SDK de cámaras (8000 Hikvision / 37777 Dahua)
     if not any(p in open_ports for p in (554, 8000, 37777)):
         return None
 
@@ -263,7 +240,7 @@ def _probe_host_ports(ip: str, timeout: float = 0.28) -> dict | None:
         "gateway": "",
         "http_port": 80 if 80 in open_ports else None,
         "sdk_port": 8000 if 8000 in open_ports else (37777 if 37777 in open_ports else None),
-        "rtsp_port": 554,
+        "rtsp_port": 554 if 554 in open_ports else 554,
         "open_ports": open_ports,
         "activated": "",
         "rtsp_template": _build_rtsp_template(ip, vendor, 554),
@@ -292,54 +269,46 @@ def discover_subnet_rtsp(local_ips: list[str], max_workers: int = 64) -> list[di
 
 
 def discover_cameras(include_subnet_scan: bool = True) -> dict:
-    """Ejecuta descubrimiento SADP + ONVIF (+ escaneo TCP opcional) serializado y con caché corto."""
-    now = time.monotonic()
-    with _discover_lock:
-        cached = _discover_cache.get(include_subnet_scan)
-        if cached and (now - cached[0]) < DISCOVER_CACHE_TTL:
-            return cached[1]
+    """Ejecuta descubrimiento SADP + ONVIF (+ escaneo TCP opcional) y consolida por IP."""
+    t0 = time.monotonic()
+    local_ips = _get_local_ipv4s()
 
-        t0 = time.monotonic()
-        local_ips = _get_local_ipv4s()
+    sadp_list: list[dict] = []
+    onvif_list: list[dict] = []
+    tcp_list: list[dict] = []
 
-        sadp_list: list[dict] = []
-        onvif_list: list[dict] = []
-        tcp_list: list[dict] = []
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        f_sadp = pool.submit(discover_sadp)
+        f_onvif = pool.submit(discover_onvif)
+        f_tcp = pool.submit(discover_subnet_rtsp, local_ips) if include_subnet_scan else None
+        sadp_list = f_sadp.result()
+        onvif_list = f_onvif.result()
+        if f_tcp is not None:
+            tcp_list = f_tcp.result()
 
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            f_sadp = pool.submit(discover_sadp)
-            f_onvif = pool.submit(discover_onvif)
-            f_tcp = pool.submit(discover_subnet_rtsp, local_ips) if include_subnet_scan else None
-            sadp_list = f_sadp.result()
-            onvif_list = f_onvif.result()
-            if f_tcp is not None:
-                tcp_list = f_tcp.result()
+    merged: dict[str, dict] = {}
+    for item in sadp_list + onvif_list + tcp_list:
+        ip = item["ip"]
+        if ip not in merged:
+            merged[ip] = {**item, "protocols": [item["protocol"]]}
+        else:
+            cur = merged[ip]
+            if item["protocol"] not in cur["protocols"]:
+                cur["protocols"].append(item["protocol"])
+            for field in ("mac", "serial", "mask", "gateway", "activated", "xaddrs"):
+                if not cur.get(field) and item.get(field):
+                    cur[field] = item[field]
+            if cur.get("vendor") in ("", "ONVIF", "Genérica RTSP") and item.get("vendor"):
+                cur["vendor"] = item["vendor"]
+                cur["rtsp_template"] = _build_rtsp_template(ip, cur["vendor"], cur.get("rtsp_port") or 554)
+            if cur.get("model", "").startswith("Dispositivo") and item.get("model"):
+                cur["model"] = item["model"]
+            if item.get("open_ports"):
+                cur["open_ports"] = item["open_ports"]
 
-        merged: dict[str, dict] = {}
-        for item in sadp_list + onvif_list + tcp_list:
-            ip = item["ip"]
-            if ip not in merged:
-                merged[ip] = {**item, "protocols": [item["protocol"]]}
-            else:
-                cur = merged[ip]
-                if item["protocol"] not in cur["protocols"]:
-                    cur["protocols"].append(item["protocol"])
-                for field in ("mac", "serial", "mask", "gateway", "activated", "xaddrs"):
-                    if not cur.get(field) and item.get(field):
-                        cur[field] = item[field]
-                if cur.get("vendor") in ("", "ONVIF", "Genérica RTSP") and item.get("vendor"):
-                    cur["vendor"] = item["vendor"]
-                    cur["rtsp_template"] = _build_rtsp_template(ip, cur["vendor"], cur.get("rtsp_port") or 554)
-                if cur.get("model", "").startswith("Dispositivo") and item.get("model"):
-                    cur["model"] = item["model"]
-                if item.get("open_ports"):
-                    cur["open_ports"] = item["open_ports"]
-
-        devices = sorted(merged.values(), key=lambda d: tuple(int(x) for x in d["ip"].split(".")) if d["ip"].count(".") == 3 else (999,))
-        result = {
-            "devices": devices,
-            "local_ips": local_ips,
-            "elapsed_ms": int((time.monotonic() - t0) * 1000),
-        }
-        _discover_cache[include_subnet_scan] = (time.monotonic(), result)
-        return result
+    devices = sorted(merged.values(), key=lambda d: tuple(int(x) for x in d["ip"].split(".")) if d["ip"].count(".") == 3 else (999,))
+    return {
+        "devices": devices,
+        "local_ips": local_ips,
+        "elapsed_ms": int((time.monotonic() - t0) * 1000),
+    }
