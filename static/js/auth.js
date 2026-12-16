@@ -69,6 +69,7 @@ export function applySessionUser(user) {
     statusEl.classList.remove('offline');
   }
   if ($('#menu-roles')) $('#menu-roles').style.display = role === 'admin' ? '' : 'none';
+  if ($('#menu-role-manager')) $('#menu-role-manager').style.display = role === 'admin' ? '' : 'none';
 
   const navMap = {
     persons: '#nav-persons',
@@ -162,7 +163,15 @@ function renderRolesUsersList() {
     box.innerHTML = '<p class="hint">Aún no hay usuarios registrados.</p>';
     return;
   }
-  const sorted = [...rolesUsersCache].sort((a, b) => {
+  const q = ($('#ru-search')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? rolesUsersCache.filter((u) => `${u.nombre || ''} ${u.apellido || ''} ${u.username || ''} ${u.correo || ''}`.toLowerCase().includes(q))
+    : [...rolesUsersCache];
+  if (!filtered.length) {
+    box.innerHTML = '<p class="hint">No se encontraron usuarios con ese criterio.</p>';
+    return;
+  }
+  const sorted = filtered.sort((a, b) => {
     const ra = a.rol === 'admin' ? -1 : (ROLES[a.rol]?.rank ?? 99);
     const rb = b.rol === 'admin' ? -1 : (ROLES[b.rol]?.rank ?? 99);
     if (ra !== rb) return ra - rb;
@@ -277,40 +286,161 @@ function closeRolesScreen() {
   document.body.classList.remove('roles-mode');
   $('#roles-screen')?.classList.add('hidden');
   $('#role-manager-screen')?.classList.add('hidden');
+  $('#role-members-screen')?.classList.add('hidden');
   closeRoleEditorModal();
 }
+
+let draggingRoleId = null;
 
 function renderRoleManagerList() {
   const box = $('#role-manager-list');
   if (!box) return;
-  const list = state.rolesList || [];
+  const fullList = state.rolesList || [];
+  const q = ($('#rm-search')?.value || '').trim().toLowerCase();
+  const list = q
+    ? fullList.filter((r) => `${r.name || ''} ${r.slug || ''}`.toLowerCase().includes(q))
+    : fullList;
+  const countEl = $('#rm-count');
+  if (countEl) {
+    countEl.textContent = list.length === fullList.length
+      ? `${fullList.length} ${fullList.length === 1 ? 'rol' : 'roles'}`
+      : `${list.length} de ${fullList.length} roles`;
+  }
   if (!list.length) {
-    box.innerHTML = '<p class="hint">No hay roles registrados.</p>';
+    box.innerHTML = `<p class="hint">${q ? 'No se encontraron roles con ese criterio.' : 'No hay roles registrados.'}</p>`;
     return;
   }
   box.innerHTML = list.map((r) => {
     const views = (r.permissions?.allowedViews || []).join(', ');
+    const count = r.member_count || 0;
     const delBtn = !r.is_system
       ? `<button type="button" class="btn danger sm" data-role-action="delete" data-id="${r.id}">Eliminar</button>`
       : '';
-    return `<div class="role-user-card">
+    return `<div class="role-user-card" draggable="${q ? 'false' : 'true'}" data-role-id="${r.id}">
       <div>
-        <strong><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${esc(r.color)}; margin-right:8px;"></span>${esc(r.name)}</strong>
-        <small>Slug: ${esc(r.slug)} · ${r.member_count || 0} usuario(s)</small>
+        <strong><span class="role-drag-handle" title="Arrastrar para reordenar">⋮⋮</span><span class="role-dot-badge" style="background:${esc(r.color || '#367ec6')};"></span>${esc(r.name)}</strong>
+        <small>Slug: ${esc(r.slug)} · ${count} ${count === 1 ? 'usuario' : 'usuarios'}</small>
         <small>Vistas: ${esc(views || 'ninguna')}</small>
       </div>
       <div class="role-user-actions">
+        <button type="button" class="btn sm" data-role-action="members" data-id="${r.id}" title="Ver usuarios asignados">Miembros (${count})</button>
         <button type="button" class="btn sm" data-role-action="edit" data-id="${r.id}">Editar</button>
         ${delBtn}
       </div>
     </div>`;
   }).join('');
+
+  if (!q) {
+    box.querySelectorAll('.role-user-card[draggable="true"]').forEach((card) => {
+      card.addEventListener('dragstart', () => {
+        draggingRoleId = Number(card.dataset.roleId);
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', () => {
+        draggingRoleId = null;
+        box.querySelectorAll('.role-user-card').forEach((c) => c.classList.remove('dragging', 'drag-over'));
+      });
+      card.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        card.classList.add('drag-over');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+      card.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        card.classList.remove('drag-over');
+        const targetId = Number(card.dataset.roleId);
+        if (!draggingRoleId || draggingRoleId === targetId) return;
+        const ids = (state.rolesList || []).map((x) => x.id);
+        const fromIdx = ids.indexOf(draggingRoleId);
+        const toIdx = ids.indexOf(targetId);
+        if (fromIdx < 0 || toIdx < 0) return;
+        ids.splice(fromIdx, 1);
+        ids.splice(toIdx, 0, draggingRoleId);
+        try {
+          await api('/api/roles/reorder', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ordered_ids: ids }),
+          });
+          await syncRolesFromServer();
+          renderRoleManagerList();
+        } catch (err) {
+          if ($('#rm-msg')) {
+            $('#rm-msg').textContent = `✖ ${err.message}`;
+            $('#rm-msg').className = 'msg err';
+          }
+        }
+      });
+    });
+  }
+}
+
+async function openRoleMembersScreen(roleId) {
+  const role = (state.rolesList || []).find((r) => r.id === roleId);
+  if (!role) return;
+  const color = role.color || '#367ec6';
+  const shield = $('#rmm-shield');
+  if (shield) {
+    shield.style.color = color;
+    shield.style.borderColor = `${color}55`;
+    shield.style.background = `${color}1f`;
+  }
+  if ($('#rmm-title')) $('#rmm-title').textContent = `Miembros · ${role.name}`;
+  if ($('#rmm-subtitle')) $('#rmm-subtitle').textContent = 'Cargando usuarios…';
+  if ($('#rmm-list')) $('#rmm-list').innerHTML = '<p class="hint">Cargando…</p>';
+  $('#role-manager-screen')?.classList.add('hidden');
+  $('#role-members-screen')?.classList.remove('hidden');
+
+  try {
+    const [users, onlineRes] = await Promise.all([
+      api('/api/usuarios'),
+      api('/api/usuarios/online').catch(() => ({ users: [] })),
+    ]);
+    if (Array.isArray(onlineRes?.users)) {
+      state.onlineUsers = new Set(onlineRes.users);
+    }
+    const members = (users || []).filter((u) => String(u.rol || '').toLowerCase() === String(role.slug || '').toLowerCase());
+    if ($('#rmm-subtitle')) {
+      $('#rmm-subtitle').textContent = `${members.length} ${members.length === 1 ? 'usuario asignado' : 'usuarios asignados'}`;
+    }
+    const listEl = $('#rmm-list');
+    if (!listEl) return;
+    if (!members.length) {
+      listEl.innerHTML = `<p class="hint">No hay usuarios asignados al rol <strong>${esc(role.name)}</strong>.</p>`;
+      return;
+    }
+    listEl.innerHTML = members.map((u) => {
+      const isOnline = state.onlineUsers?.has(u.username);
+      const onlineDot = `<span class="dot ${isOnline ? 'on' : ''}" title="${isOnline ? 'En línea' : 'Desconectado'}" style="display:inline-block; vertical-align:middle; margin-right:6px;"></span>`;
+      const uname = u.username ? ` <span style="color:var(--accent); font-weight:500;">@${esc(u.username)}</span>` : '';
+      const contact = [u.telefono ? `Tel: ${esc(u.telefono)}` : '', u.correo ? esc(u.correo) : ''].filter(Boolean).join(' · ');
+      return `<div class="role-user-card">
+        <div>
+          <strong>${onlineDot}${esc(u.nombre)} ${esc(u.apellido)}${uname}</strong>
+          ${contact ? `<small>${contact}</small>` : '<small>Sin datos de contacto</small>'}
+        </div>
+        <span class="badge ${isOnline ? '' : 'info'}">${isOnline ? 'En línea' : 'Desconectado'}</span>
+      </div>`;
+    }).join('');
+  } catch (err) {
+    if ($('#rmm-list')) $('#rmm-list').innerHTML = `<p class="msg err">${esc(err.message)}</p>`;
+  }
+}
+
+function closeRoleMembersScreen() {
+  $('#role-members-screen')?.classList.add('hidden');
+  $('#role-manager-screen')?.classList.remove('hidden');
 }
 
 function openRoleManagerScreen() {
+  closeKeyMenu();
   if (state.currentRole !== 'admin') return;
+  document.body.classList.add('roles-mode');
   $('#roles-screen')?.classList.add('hidden');
+  $('#role-members-screen')?.classList.add('hidden');
   $('#role-manager-screen')?.classList.remove('hidden');
+  if ($('#rm-search')) $('#rm-search').value = '';
+  if ($('#rm-msg')) { $('#rm-msg').textContent = ''; $('#rm-msg').className = 'msg'; }
   syncRolesFromServer().then(renderRoleManagerList);
 }
 
@@ -319,21 +449,36 @@ function closeRoleManagerScreen() {
   $('#roles-screen')?.classList.remove('hidden');
 }
 
+function syncSwatches(color) {
+  const norm = String(color || '').toLowerCase();
+  document.querySelectorAll('#re-swatches .re-swatch').forEach((btn) => {
+    btn.classList.toggle('active', (btn.dataset.color || '').toLowerCase() === norm);
+  });
+}
+
 function openRoleEditorModal(roleId = null) {
   const role = roleId ? (state.rolesList || []).find((r) => r.id === roleId) : null;
+  const isAdmin = role?.slug === 'admin';
+  const color = role ? (role.color || '#367ec6') : '#367ec6';
   $('#re-id').value = role ? String(role.id) : '';
-  $('#re-modal-title').textContent = role ? `Editar rol: ${role.name}` : 'Nuevo rol';
+  $('#re-modal-title').textContent = role ? (isAdmin ? `Privilegios de ${role.name}` : `Editar rol: ${role.name}`) : 'Nuevo rol';
   $('#re-name').value = role ? role.name : '';
-  $('#re-color').value = role ? (role.color || '#367ec6') : '#367ec6';
+  $('#re-color').value = color;
+  syncSwatches(color);
+  $('#re-admin-note')?.classList.toggle('hidden', !isAdmin);
   const perms = role?.permissions || { allowedViews: ['monitor'] };
   document.querySelectorAll('.re-view-chk').forEach((chk) => {
     chk.checked = (perms.allowedViews || []).includes(chk.value);
+    chk.disabled = isAdmin;
   });
   $('#re-can-enroll').checked = Boolean(perms.canEnroll);
   $('#re-can-edit').checked = Boolean(perms.canDirectEdit);
   $('#re-can-delete').checked = Boolean(perms.canDirectDelete);
   $('#re-can-petitions').checked = Boolean(perms.canPetitions);
   $('#re-can-cameras').checked = Boolean(perms.canManageCameras);
+  ['#re-can-enroll', '#re-can-edit', '#re-can-delete', '#re-can-petitions', '#re-can-cameras'].forEach((s) => {
+    if ($(s)) $(s).disabled = isAdmin;
+  });
   $('#re-msg').textContent = '';
   $('#re-msg').className = 'msg';
   $('#role-editor-modal')?.classList.remove('hidden');
@@ -425,7 +570,22 @@ export function initAuth() {
   }
 
   $('#menu-roles')?.addEventListener('click', openRolesScreen);
+  $('#menu-role-manager')?.addEventListener('click', openRoleManagerScreen);
   $('#btn-roles-back')?.addEventListener('click', closeRolesScreen);
+  $('#ru-search')?.addEventListener('input', renderRolesUsersList);
+  $('#rm-search')?.addEventListener('input', renderRoleManagerList);
+  $('#btn-rmm-back')?.addEventListener('click', closeRoleMembersScreen);
+  document.querySelectorAll('#re-swatches .re-swatch').forEach((btn) => {
+    const c = btn.dataset.color;
+    if (c) btn.style.background = c;
+    btn.addEventListener('click', () => {
+      if ($('#re-color') && c) {
+        $('#re-color').value = c;
+        syncSwatches(c);
+      }
+    });
+  });
+  $('#re-color')?.addEventListener('input', (e) => syncSwatches(e.target.value));
   $('#btn-toggle-new-user')?.addEventListener('click', () => {
     resetRoleUserForm();
     setRolesFormExpanded(true);
@@ -444,7 +604,8 @@ export function initAuth() {
     const btn = e.target.closest('[data-role-action]');
     if (!btn) return;
     const id = Number(btn.dataset.id);
-    if (btn.dataset.roleAction === 'edit') openRoleEditorModal(id);
+    if (btn.dataset.roleAction === 'members') openRoleMembersScreen(id);
+    else if (btn.dataset.roleAction === 'edit') openRoleEditorModal(id);
     else if (btn.dataset.roleAction === 'delete') {
       if (!confirm('¿Eliminar este rol?')) return;
       try {

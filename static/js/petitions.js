@@ -325,7 +325,20 @@ export function initPetitions() {
     }
   });
 
-  $('#req-date-filter')?.addEventListener('change', loadPetitions);
+  const reqDateInput = $('#req-date-filter');
+  const reqDateClear = $('#btn-req-date-clear');
+  const syncDateClear = () => {
+    if (reqDateClear) reqDateClear.style.display = reqDateInput?.value ? 'inline-flex' : 'none';
+  };
+  reqDateInput?.addEventListener('change', () => {
+    syncDateClear();
+    loadPetitions();
+  });
+  reqDateClear?.addEventListener('click', () => {
+    if (reqDateInput) reqDateInput.value = '';
+    syncDateClear();
+    loadPetitions();
+  });
   $('#btn-orm-close')?.addEventListener('click', closeOperatorReviewModal);
   $('#btn-orm-cancel')?.addEventListener('click', closeOperatorReviewModal);
   $('#operator-review-modal')?.addEventListener('click', (e) => {

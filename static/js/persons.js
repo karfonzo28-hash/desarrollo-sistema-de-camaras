@@ -13,6 +13,8 @@ import {
 
 const WORKER_FIELDS = ['ficha', 'cedula', 'gerencia', 'departamento', 'cargo', 'turno'];
 let currentEuPhotoTab = 'snap';
+let personsCache = [];
+let personSearchQuery = '';
 
 export function updateEnrollPreview() {
   const id = $('#p-cam')?.value;
@@ -46,51 +48,76 @@ function clearWorkerForm() {
   if ($('#p-turno')) $('#p-turno').value = 'Turno A';
 }
 
+function renderPersonGrid() {
+  const grid = $('#person-grid');
+  if (!grid) return;
+  const q = personSearchQuery.trim().toLowerCase();
+  const filtered = q
+    ? personsCache.filter((p) => {
+      const hay = `${p.name || ''} ${p.ficha || ''} ${p.cedula || ''} ${p.cargo || ''} ${p.departamento || ''} ${p.gerencia || ''}`.toLowerCase();
+      return hay.includes(q);
+    })
+    : personsCache;
+
+  const badge = $('#person-count-badge');
+  if (badge) {
+    if (!personsCache.length) {
+      badge.textContent = '0 trabajadores';
+    } else if (filtered.length === personsCache.length) {
+      badge.textContent = `${personsCache.length} ${personsCache.length === 1 ? 'trabajador' : 'trabajadores'}`;
+    } else {
+      badge.textContent = `${filtered.length} de ${personsCache.length} trabajadores`;
+    }
+  }
+
+  grid.innerHTML = filtered.length ? filtered.map((p) => {
+    let actionsHtml = '';
+    if (state.currentRole === 'admin') {
+      actionsHtml = `
+        <div class="person-actions">
+          <button type="button" class="btn sm" data-person-action="edit" data-id="${p.id}">Modificar</button>
+          <button type="button" class="btn sm danger" data-person-action="delete" data-id="${p.id}">Eliminar</button>
+        </div>`;
+    } else if (state.currentRole === 'analista') {
+      actionsHtml = `
+        <div class="person-actions">
+          <button type="button" class="btn sm" data-person-action="req-edit" data-id="${p.id}" title="Enviar solicitud de modificación al Administrador">Solicitar cambio</button>
+          <button type="button" class="btn sm danger" data-person-action="req-delete" data-id="${p.id}" title="Enviar solicitud de baja al Administrador">Solicitar baja</button>
+        </div>`;
+    }
+    const photoUrl = safeFileUrl('/faces', p.photo);
+    const mediaHtml = photoUrl
+      ? `<img src="${photoUrl}" alt="${esc(p.name)}" loading="lazy">`
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>';
+    const turnoVal = p.turno || p.turno_entrada || 'Turno A';
+    const shiftCls = turnoVal.includes('B') ? 'shift-b' : (turnoVal.includes('C') ? 'shift-c' : 'shift-a');
+    const samplesCount = p.samples ?? p.embeddings ?? 0;
+    const idLine = [p.ficha ? `Ficha ${esc(p.ficha)}` : '', p.cedula ? `CI ${esc(p.cedula)}` : ''].filter(Boolean).join(' · ');
+    return `
+    <div class="person">
+      <div class="person-media" data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${mediaHtml}</div>
+      <div class="person-body">
+        <strong data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${esc(p.name)}</strong>
+        ${idLine ? `<small>${idLine}</small>` : ''}
+        ${p.cargo ? `<small>${esc(p.cargo)}</small>` : ''}
+        ${p.departamento || p.gerencia ? `<small>${esc([p.departamento, p.gerencia].filter(Boolean).join(' · '))}</small>` : ''}
+        <div class="person-meta-row">
+          <span class="badge-shift ${shiftCls}" title="${esc(SHIFT_HOURS[turnoVal] || turnoVal)}">${esc(turnoVal)}</span>
+          <small>${esc(samplesCount)} muestras</small>
+        </div>
+        ${!p.ficha && !p.cedula ? '<small class="missing">Faltan datos de ficha/cédula</small>' : ''}
+        ${actionsHtml}
+      </div>
+    </div>`;
+  }).join('') : `<p class="hint">${q ? 'No se encontraron trabajadores con ese criterio.' : 'Aún no hay trabajadores registrados.'}</p>`;
+}
+
 export async function loadPersons() {
   const grid = $('#person-grid');
   if (!grid) return;
   try {
-    const list = await api('/api/persons');
-    grid.innerHTML = list.length ? list.map((p) => {
-      let actionsHtml = '';
-      if (state.currentRole === 'admin') {
-        actionsHtml = `
-          <div class="person-actions">
-            <button type="button" class="btn sm" data-person-action="edit" data-id="${p.id}">Modificar</button>
-            <button type="button" class="btn sm danger" data-person-action="delete" data-id="${p.id}">Eliminar</button>
-          </div>`;
-      } else if (state.currentRole === 'analista') {
-        actionsHtml = `
-          <div class="person-actions">
-            <button type="button" class="btn sm" data-person-action="req-edit" data-id="${p.id}" title="Enviar solicitud de modificación al Administrador">Solicitar cambio</button>
-            <button type="button" class="btn sm danger" data-person-action="req-delete" data-id="${p.id}" title="Enviar solicitud de baja al Administrador">Solicitar baja</button>
-          </div>`;
-      }
-      const photoUrl = safeFileUrl('/faces', p.photo);
-      const mediaHtml = photoUrl
-        ? `<img src="${photoUrl}" alt="${esc(p.name)}" loading="lazy">`
-        : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"></path></svg>';
-      const turnoVal = p.turno || p.turno_entrada || 'Turno A';
-      const shiftCls = turnoVal.includes('B') ? 'shift-b' : (turnoVal.includes('C') ? 'shift-c' : 'shift-a');
-      const samplesCount = p.samples ?? p.embeddings ?? 0;
-      const idLine = [p.ficha ? `Ficha ${esc(p.ficha)}` : '', p.cedula ? `CI ${esc(p.cedula)}` : ''].filter(Boolean).join(' · ');
-      return `
-      <div class="person">
-        <div class="person-media" data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${mediaHtml}</div>
-        <div class="person-body">
-          <strong data-person-action="detail" data-id="${p.id}" title="Clic para ver ficha detallada">${esc(p.name)}</strong>
-          ${idLine ? `<small>${idLine}</small>` : ''}
-          ${p.cargo ? `<small>${esc(p.cargo)}</small>` : ''}
-          ${p.departamento || p.gerencia ? `<small>${esc([p.departamento, p.gerencia].filter(Boolean).join(' · '))}</small>` : ''}
-          <div class="person-meta-row">
-            <span class="badge-shift ${shiftCls}" title="${esc(SHIFT_HOURS[turnoVal] || turnoVal)}">${esc(turnoVal)}</span>
-            <small>${esc(samplesCount)} muestras</small>
-          </div>
-          ${!p.ficha && !p.cedula ? '<small class="missing">Faltan datos de ficha/cédula</small>' : ''}
-          ${actionsHtml}
-        </div>
-      </div>`;
-    }).join('') : '<p class="hint">Aún no hay trabajadores registrados.</p>';
+    personsCache = await api('/api/persons');
+    renderPersonGrid();
   } catch (err) {
     grid.innerHTML = `<p class="msg err">${esc(err.message)}</p>`;
   }
@@ -293,6 +320,23 @@ export function initPersons() {
     } catch (e) {
       pMsg(e.message, false);
     }
+  });
+
+  const pSearch = $('#person-search-input');
+  const pClear = $('#person-search-clear');
+  pSearch?.addEventListener('input', (e) => {
+    personSearchQuery = e.target.value;
+    if (pClear) pClear.style.display = personSearchQuery.trim() ? 'inline-flex' : 'none';
+    renderPersonGrid();
+  });
+  pClear?.addEventListener('click', () => {
+    if (pSearch) {
+      pSearch.value = '';
+      pSearch.focus();
+    }
+    personSearchQuery = '';
+    pClear.style.display = 'none';
+    renderPersonGrid();
   });
 
   $('#person-grid')?.addEventListener('click', (e) => {
